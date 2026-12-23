@@ -1,0 +1,338 @@
+[
+ {
+  "file": "VitalibisInc-20180316-8-K-EX-10-2-11100168-EX-10-2-Hosting-Agreement.pdf",
+  "kind": "Hosting",
+  "pages": 14,
+  "title": "Services And Hosting Agreement",
+  "parties": [
+   "VITALIBIS INC",
+   "VOTOCAST, Inc."
+  ],
+  "governing_law": "California",
+  "governing_law_clause": "['This Agreement shall be governed by the laws of the State of California without giving effect to conflict or choice of law principles.']",
+  "effective_date": "3/14/18",
+  "renewal_notice": "180 days"
+ },
+ {
+  "file": "HerImports-20161018-8-KA-EX-10-14-9765707-EX-10-14-Maintenance-Agreement.pdf",
+  "kind": "Maintenance",
+  "pages": 6,
+  "title": "Software Maintenance Agreement",
+  "parties": [
+   "Leader Act Ltd",
+   "EZJR, Inc."
+  ],
+  "governing_law": "Nevada",
+  "governing_law_clause": "['This Agreement and any matters arising out of or related to this Agreement will be governed by the laws of the State of Nevada.']",
+  "effective_date": "",
+  "renewal_notice": ""
+ },
+ {
+  "file": "FerroglobePlc-20150624-F-4A-EX-10-20-9154746-EX-10-20-Outsourcing-Agreement.pdf",
+  "kind": "Outsourcing",
+  "pages": 19,
+  "title": "Outsourcing Agreement",
+  "parties": [
+   "SLICON SMELTERS PTY LTD",
+   "ESPACIO INFORMATION TECHNOLOGY, SA."
+  ],
+  "governing_law": "Spain",
+  "governing_law_clause": "['This Agreement shall be governed by, and construed in accordance with the laws of Spain.']",
+  "effective_date": "1/1/09",
+  "renewal_notice": "3 months"
+ },
+ {
+  "file": "ImperialGardenResortInc-20161028-DRS-on-F-1-EX-10-13-9963189-EX-10-13-Outsourcin.pdf",
+  "kind": "Outsourcing",
+  "pages": 7,
+  "title": "Outsourcing Contract On Development Of Miaoli Royal Resort Hotel",
+  "parties": [
+   "The HUANG JIA Country CLUB and Recreation Inc.",
+   "Chang Chen-Bin Architects Office"
+  ],
+  "governing_law": "Taiwan",
+  "governing_law_clause": "['Should either Party herein initiate a legal proceeding for revoking any arbitration result regarding the Contract, both Parties herein agree to take the Miaoli District Court of Taiwan as the competent court of first instance pursuant to the laws of the R.O.C..']",
+  "effective_date": "",
+  "renewal_notice": ""
+ },
+ {
+  "file": "GpaqAcquisitionHoldingsInc-20200123-S-4A-EX-10-8-11951679-EX-10-8-Service-Agreem.pdf",
+  "kind": "Service",
+  "pages": 25,
+  "title": "Sponsorship And Services Agreement",
+  "parties": [
+   "HOF Village, LLC",
+   "National Football Museum, Inc. d/b/a Pro Football Hall of Fame"
+  ],
+  "governing_law": "Ohio",
+  "governing_law_clause": "['This Agreement shall be governed by and construed in accordance with the laws of the State of Ohio, without reference to principles of conflicts of law.']",
+  "effective_date": "",
+  "renewal_notice": ""
+ },
+ {
+  "file": "IntegrityFunds-20200121-485BPOS-EX-99-E-UNDR-CONTR-11948727-EX-99-E-UNDR-CONTR-S.pdf",
+  "kind": "Service",
+  "pages": 8,
+  "title": "Distribution And Services Agreement",
+  "parties": [
+   "Integrity Short Term Government Fund,",
+   "The Integrity Funds, Integrity Funds Distributor, LLC,"
+  ],
+  "governing_law": "Kansas",
+  "governing_law_clause": "['This Agreement shall be construed in accordance with the laws of the State of Kansas.']",
+  "effective_date": "",
+  "renewal_notice": ""
+ },
+ {
+  "file": "AgapeAtpCorp-20191202-10-KA-EX-10-1-11911128-EX-10-1-Supply-Agreement.pdf",
+  "kind": "Supply",
+  "pages": 13,
+  "title": "Odm Supply Agreement",
+  "parties": [
+   "ORGANIC PREPARATIONS INC.",
+   "AGAPE ATP INTERNATIONAL HOLDING LIMITED"
+  ],
+  "governing_law": "England",
+  "governing_law_clause": "['This agreement shall be governed by the Laws of England (English common and statutory Law).']",
+  "effective_date": "1/15/18",
+  "renewal_notice": "6 months"
+ },
+ {
+  "file": "ReynoldsConsumerProductsInc-20191115-S-1-EX-10-18-11896469-EX-10-18-Supply-Agree.pdf",
+  "kind": "Supply",
+  "pages": 16,
+  "title": "Master Supply Agreement",
+  "parties": [
+   "REYNOLDS CONSUMER PRODUCTS LLC",
+   "PACTIV LLC"
+  ],
+  "governing_law": "Illinois",
+  "governing_law_clause": "['This Agreement and all claims or causes of action arising out of or related to this Agreement shall be governed in all respects, including as to validity, interpretation and effect, by the laws of the State of Illinois and the United States of America, without giving effect to its principles or rules of conflict of laws.']",
+  "effective_date": "11/1/19",
+  "renewal_notice": ""
+ },
+ {
+  "file": "PenntexMidstreamPartnersLp-20150416-S-1A-EX-10-4-9042833-EX-10-4-Transportation.pdf",
+  "kind": "Transportation",
+  "pages": 20,
+  "title": "Gas Transportation Agreement",
+  "parties": [
+   "PennTex North Louisiana Operating, LLC",
+   "MRD Operating LLC"
+  ],
+  "governing_law": "Texas",
+  "governing_law_clause": "['This Agreement is entered into in the State of Texas and shall be governed, interpreted and construed in accordance with the laws of the State of Texas without regard to the conflicts of laws provisions thereof.']",
+  "effective_date": "4/14/15",
+  "renewal_notice": "30 days"
+ },
+ {
+  "file": "TcPipelinesLp-20160226-10-K-EX-99-12-9454048-EX-99-12-Transportation-Agreement.pdf",
+  "kind": "Transportation",
+  "pages": 4,
+  "title": "Transportation Service Agreement Contract Identification Ft18150",
+  "parties": [
+   "Great Lakes Gas Transmission Limited Partnership",
+   "ANR PIPELINE COMPANY"
+  ],
+  "governing_law": "Michigan",
+  "governing_law_clause": "['Any controversy between the parties arising under this Agreement and not resolved by the parties shall be determined in accordance with the laws of the State of Michigan.']",
+  "effective_date": "11/1/16",
+  "renewal_notice": ""
+ },
+ {
+  "file": "ZtoExpressCaymanInc-20160930-F-1-EX-10-10-9752871-EX-10-10-Transportation-Agreem.pdf",
+  "kind": "Transportation",
+  "pages": 4,
+  "title": "Road Transportation Agreement",
+  "parties": [
+   "ZTO Express Co., Ltd.",
+   "Tonglu Tongze Logistics Ltd."
+  ],
+  "governing_law": "People's Republic of China",
+  "governing_law_clause": "[]",
+  "effective_date": "12/22/14",
+  "renewal_notice": ""
+ },
+ {
+  "file": "WEBHELPCOMINC-03-22-2000-EX-10-8-HOSTING-AGREEMENT.pdf",
+  "kind": "Hosting",
+  "pages": 4,
+  "title": "Hosting Agreement",
+  "parties": [
+   "eGain Communications Corporation",
+   "Eliance Corporation"
+  ],
+  "governing_law": "California",
+  "governing_law_clause": "['This Agreement shall be governed by and construed in accordance with the laws of the State of California exclusive of its conflict of laws principles.']",
+  "effective_date": "",
+  "renewal_notice": "30 days"
+ },
+ {
+  "file": "DYNTEKINC-07-30-1999-EX-10-ONLINE-HOSTING-AGREEMENT.pdf",
+  "kind": "Hosting",
+  "pages": 6,
+  "title": "Online Hosting Agreement",
+  "parties": [
+   "Diplomat Direct Marketing Corporation",
+   "Tadeo E-Commerce Corp."
+  ],
+  "governing_law": "New York",
+  "governing_law_clause": "['This Agreement shall be governed by and construed in accordance with the internal laws of the State of New York applicable to agreements made and to be performed entirely within such State, without regard to the conflicts of law principles of such State.']",
+  "effective_date": "6/1/99",
+  "renewal_notice": ""
+ },
+ {
+  "file": "REGANHOLDINGCORP-03-31-2008-EX-10-LICENSE-AND-HOSTING-AGREEMENT.pdf",
+  "kind": "Hosting",
+  "pages": 18,
+  "title": "License And Hosting Agreement",
+  "parties": [
+   "Transaction Applications Group, Inc.",
+   "Legacy Marketing Group, Inc."
+  ],
+  "governing_law": "Georgia",
+  "governing_law_clause": "['RATHER THESE RIGHTS AND OBLIGATIONS SHALL BE GOVERNED BY THE LAWS, OTHER THAN CHOICE OF LAW RULES, OF THE STATE OF GEORGIA.']",
+  "effective_date": "10/17/07",
+  "renewal_notice": ""
+ },
+ {
+  "file": "WELLSFARGOMORTGAGEBACKEDSECURITIES2006-6TRUST-05-11-2006-EX-10-3-Yield-Maintenan.pdf",
+  "kind": "Maintenance",
+  "pages": 8,
+  "title": "Yield Maintenance Agreement",
+  "parties": [
+   "Wells Fargo Bank on behalf of Wells Fargo Mortgage Backed Securities 2006-6 Trust",
+   "UBS AG"
+  ],
+  "governing_law": "New York",
+  "governing_law_clause": "['The parties to this Agreement hereby agree that the law         of the State of New York shall govern their rights and duties in whole         without regard to the conflict of law provisions thereof (other than New         York General Obligations Law Sections 5-1401 and 5-1402).']",
+  "effective_date": "4/1/06",
+  "renewal_notice": ""
+ },
+ {
+  "file": "AULAMERICANUNITTRUST-04-24-2020-EX-99-8-77-SERVICING-AGREEMENT.pdf",
+  "kind": "Service",
+  "pages": 13,
+  "title": "Servicing Agreement",
+  "parties": [
+   "Nationwide Fund Management LLC",
+   "American United Life Insurance Company and OneAmerica Securities, Inc."
+  ],
+  "governing_law": "Delaware",
+  "governing_law_clause": "['This Agreement will be construed in accordance with the laws of the State of Delaware and is assignable only upon the written consent by all the parties hereto']",
+  "effective_date": "[]/[]/20[]",
+  "renewal_notice": ""
+ },
+ {
+  "file": "CUROGROUPHOLDINGSCORP-05-04-2020-EX-10-3-SERVICING-AGREEMENT.pdf",
+  "kind": "Service",
+  "pages": 10,
+  "title": "Servicing Agreement",
+  "parties": [
+   "CURO RECEIVABLES FINANCE II, LLC",
+   "CURO MANAGEMENT, LLC"
+  ],
+  "governing_law": "New York",
+  "governing_law_clause": "['THIS AGREEMENT SHALL BE GOVERNED BY AND CONSTRUED IN ACCORDANCE WITH THE LAWS OF THE STATE OF NEW YORK, WITHOUT REFERENCE TO ITS CONFLICT OF LAW PROVISIONS (OTHER THAN SECTION 5-1401 OF THE GENERAL OBLIGATIONS LAW), AND THE OBLIGATIONS, RIGHTS AND REMEDIES OF THE PARTIES HEREUNDER SHALL BE DETERMINED IN ACCORDANCE WITH SUCH LAWS.']",
+  "effective_date": "",
+  "renewal_notice": ""
+ },
+ {
+  "file": "ASPIRITYHOLDINGSLLC-05-07-2012-EX-10-6-OUTSOURCING-AGREEMENT.pdf",
+  "kind": "Outsourcing",
+  "pages": 28,
+  "title": "Outsourcing Agreement",
+  "parties": [
+   "Twin Cities Power Holdings, LLC",
+   "Redwater LLC"
+  ],
+  "governing_law": "Minnesota",
+  "governing_law_clause": "['This Agreement shall be governed by and construed in accordance with the laws of the State of  Minnesota, without regard to conflict of law principles.']",
+  "effective_date": "[]/[]/2012",
+  "renewal_notice": ""
+ },
+ {
+  "file": "BNLFINANCIALCORP-03-30-2007-EX-10-8-OUTSOURCING-AGREEMENT.pdf",
+  "kind": "Outsourcing",
+  "pages": 17,
+  "title": "Outsourcing Agreement",
+  "parties": [
+   "Virtual Item Processing Systems, Inc.",
+   "Brokers National Life Assurance Company"
+  ],
+  "governing_law": "Oklahoma",
+  "governing_law_clause": "['This Agreement and performance hereunder shall be governed by the laws of the State of Oklahoma without regard to conflict of laws.']",
+  "effective_date": "5/1/06",
+  "renewal_notice": "6 months"
+ },
+ {
+  "file": "AzulSa-20170303-F-1A-EX-10-3-9943903-EX-10-3-Maintenance-Agreement2.pdf",
+  "kind": "Maintenance",
+  "pages": 9,
+  "title": "Amendment N\u00b0 01   To The Global Maintenance Agreement Ref. Ds/C-3957/14 Issue 7",
+  "parties": [
+   "AZUL LINHAS A\u00c9REAS BRASILEIRAS S/A",
+   "AVIONS DE TRANSPORT REGIONAL, G.I.E."
+  ],
+  "governing_law": "New York",
+  "governing_law_clause": "['Pursuant to and in accordance with Section 5-1401 of the New York General Obligations Law, the Parties hereto agree that this Amendment in all respects, and any claim or cause of action based upon or arising out of this Amendment, or any dealing between the Parties relating to the subject matter of this Amendment or the transactions contemplated hereby or the Company/Repairer relationship being established, shall be governed by, and construed in accordance with, the laws of the State of New York, U.S.A. as applied to contracts to be performed wholly within the State of New York (Exclusive of Section 7-101 of the New York General Obligations Law which is inapplicable to this Amendment).']",
+  "effective_date": "1/6/16",
+  "renewal_notice": ""
+ },
+ {
+  "file": "MEDIWOUNDLTD-01-15-2014-EX-10-6-SUPPLY-AGREEMENT.pdf",
+  "kind": "Supply",
+  "pages": 22,
+  "title": "Supply Agreement",
+  "parties": [
+   "MediWound Ltd.",
+   "Challenge Bioproducts Corporation Ltd."
+  ],
+  "governing_law": "New York",
+  "governing_law_clause": "['This Agreement is made under and subject to the provision of the substantive laws of the State of New York, without giving effect to its conflict of law rules.']",
+  "effective_date": "",
+  "renewal_notice": ""
+ },
+ {
+  "file": "SEASPINEHOLDINGSCORP-10-10-2018-EX-10-1-SUPPLY-AGREEMENT.pdf",
+  "kind": "Supply",
+  "pages": 24,
+  "title": "Supply Agreement",
+  "parties": [
+   "Integra LifeSciences Corporation",
+   "PcoMed, LLC"
+  ],
+  "governing_law": "New Jersey",
+  "governing_law_clause": "['This Agreement shall be construed and enforced in accordance with the laws of the State of New Jersey.']",
+  "effective_date": "5/15/13",
+  "renewal_notice": ""
+ },
+ {
+  "file": "ATMOSENERGYCORP-11-22-2002-EX-10-17-TRANSPORTATION-SERVICE-AGREEMENT.pdf",
+  "kind": "Transportation",
+  "pages": 6,
+  "title": "Transportation Service Agreement",
+  "parties": [
+   "Arkansas Western Pipeline Company",
+   "Associated Natural Gas Company"
+  ],
+  "governing_law": "Arkansas",
+  "governing_law_clause": "['This Agreement and the rights and duties of                   Transporter and Shipper hereunder shall be governed by and                   interpreted in accordance with the laws of the State of                   Arkansas, without recourse to the law governing conflict of                   laws.']",
+  "effective_date": "",
+  "renewal_notice": "60 days; 180 days"
+ },
+ {
+  "file": "PRIMEENERGYRESOURCESCORP-04-02-2007-EX-10-28-COMPLETION-AND-LIQUIDITY-MAINTENANC.pdf",
+  "kind": "Maintenance",
+  "pages": 4,
+  "title": "Complehon Agreement And Uqitditv Maintenance Agreement",
+  "parties": [
+   "PRIMEEVERGY CORPORATION",
+   "GUARANTY BANK"
+  ],
+  "governing_law": "Texas",
+  "governing_law_clause": "['This Agreement shad be deemed a contract made under and shall be construed in accordance with and governed by the laws ofthe State ofTexas  and that actions arising out ofthis Agreement may be litigated in courts having situs in Harris County, Texas.']",
+  "effective_date": "6/29/06",
+  "renewal_notice": ""
+ }
+]
