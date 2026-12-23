@@ -11,13 +11,13 @@ flowchart LR
     Q -.-> D[[Dead letters]] --> AL[Alarm]
 ```
 
-**What changed in the business code?** Nothing. Run `git diff 06-trust 07-aws -- src/docintel/ingestion src/docintel/retrieval` and see.
+**What changed in the business code?** Two comments and no logic. One file is new: a re-ranker that asks the language model, because the small re-ranker model would make the image much bigger. See for yourself: `git diff origin/06-trust origin/07-aws --stat -- src/docintel/ingestion src/docintel/retrieval src/docintel/agents`
 
 **Try it:** follow [AWS.md](../AWS.md). About ten minutes, and cents of credit.
 
 **Three ideas to take away**
 
-1. **Know what costs money while idle.** The four usual suspects are a NAT gateway, a load balancer, an always-on database and private endpoints: about $90 a month before the first user.
+1. **Know what costs money while idle.** The usual suspects are a NAT gateway ($33), a load balancer ($16) and an always-on database ($44): $93 a month before the first user.
 2. **No passwords.** The functions sign in to the database with tokens that live for 15 minutes.
 3. **A public address needs its own guards:** access code, rate limit, budget.
 

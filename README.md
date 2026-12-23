@@ -64,7 +64,7 @@ Each branch answers one question, and the answer breaks somewhere. That is the n
 git checkout 01-naive-rag && uv sync --all-extras
 ```
 
-The difference between two branches is the lesson: `git diff 03-document-intelligence 04-advanced-rag --stat`
+The difference between two branches is the lesson: `git diff origin/03-document-intelligence origin/04-advanced-rag --stat`
 
 ---
 

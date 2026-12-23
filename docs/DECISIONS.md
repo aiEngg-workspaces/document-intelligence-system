@@ -62,6 +62,6 @@ Seven choices that shaped the system. Each one says what we picked, what we gave
 
 **Picked:** Lambda, SQS, S3 and an Aurora database that sleeps.
 **Instead of:** containers behind a load balancer inside a private network.
-**Because:** the load is bursty and small. The parts we skipped (NAT gateway, load balancer, always-on database) cost about $90 a month before the first user arrives.
+**Because:** the load is bursty and small. The parts we skipped (NAT gateway, load balancer, always-on database) cost about $93 a month before the first user arrives.
 **We give up:** the first question after a quiet time is slow, because the database needs 15 seconds to wake up.
 **Change our mind when:** there is steady traffic all day. Then containers on ECS are cheaper, and the Dockerfile already builds them.
