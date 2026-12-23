@@ -135,7 +135,7 @@ Tools belong to one user when they are created, so the model has no parameter fo
 | Level | What | How many |
 |---|---|---|
 | Rules and parsing | Real PDFs, no database | 25 |
-| Pipeline and search | Real Postgres: retries, repeats, isolation, dangerous SQL | 78 |
+| Pipeline and search | Real Postgres: retries, repeats, isolation, dangerous SQL | 79 |
 | Through the web app | Upload, ask, review, approve, wrong company | 9 |
 | AWS adapters | The same rules against a simulated AWS | 5 |
 | Quality | 39 questions with known answers. Search, fields and isolation are checked on every push, for free. Answers are scored by hand-started runs, because they cost money | `docintel eval --gate` |
