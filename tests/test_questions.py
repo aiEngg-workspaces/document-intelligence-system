@@ -179,6 +179,13 @@ def test_an_empty_result_explains_itself(library):
     assert "hint" not in box.query_records("select sum(quantity) as n from invoice_lines where description ilike '%haulage%'")
 
 
+def test_asking_twice_starts_one_dispute(library):
+    propose = [Toolbox(HALVERN, library.db, library.retriever).propose_action("dispute_invoice", "INV-2071", why) for why in ("first", "second")]
+    assert propose[0]["approval_id"] == propose[1]["approval_id"]
+    with library.db.tenant("halvern") as tx:
+        assert [r["payload"]["reason"] for r in tx.all("select payload from approvals where payload->>'invoice_number' = 'INV-2071'")] == ["second"]
+
+
 def test_many_people_can_ask_at_once(library):
     """Shared objects must not mix up two questions that run at the same time."""
     from concurrent.futures import ThreadPoolExecutor
