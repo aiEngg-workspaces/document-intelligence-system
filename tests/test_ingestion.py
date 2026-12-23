@@ -1,0 +1,102 @@
+"""The pipeline against a real database: happy path, repeats, failures and clean-up."""
+
+import hashlib
+
+import pytest
+from conftest import HALVERN, SAMPLES, add, drain
+
+from docintel.ingestion.service import NotFound
+
+
+def status(app, document_id):
+    return app.documents.get(HALVERN, document_id)["status"]
+
+
+def count_chunks(app, document_id):
+    return len(app.documents.get(HALVERN, document_id)["chunks"])
+
+
+def test_upload_to_ready(app):
+    doc = add(app, HALVERN, "halvern/invoice-INV-2098.pdf")
+    assert status(app, doc) == "queued"
+    assert drain(app) == ["done"]
+    found = app.documents.get(HALVERN, doc)
+    assert found["status"] == "ready" and "INV-2098" in found["chunks"][0]["text"]
+
+
+def test_processing_twice_changes_nothing(app):
+    doc = add(app, HALVERN, "halvern/msa-calder-freight.pdf")
+    drain(app)
+    before = count_chunks(app, doc)
+    app.documents.reprocess(HALVERN, doc)
+    drain(app)
+    assert count_chunks(app, doc) == before > 0
+
+
+def test_the_same_file_twice_is_one_document(app):
+    first = add(app, HALVERN, "halvern/invoice-OR-1190.pdf")
+    second = add(app, HALVERN, "halvern/invoice-OR-1190.pdf")
+    assert first == second and drain(app) == ["done"] and len(app.documents.list(HALVERN)) == 1
+
+
+def put_bytes(app, data: bytes) -> str:
+    up = app.documents.start_upload(HALVERN, "x.pdf", hashlib.sha256(data).hexdigest(), len(data))
+    app.store.put(f"halvern/{up['document_id']}/x.pdf", data)
+    app.documents.uploaded("halvern", up["document_id"])
+    return up["document_id"]
+
+
+def test_a_broken_file_fails_at_once_and_says_why(app):
+    doc = put_bytes(app, b"%PDF-1.4 nonsense")
+    assert drain(app) == ["failed"]                      # one attempt: trying again cannot fix the file
+    assert "damaged" in app.documents.get(HALVERN, doc)["error"]
+
+
+def test_a_temporary_problem_is_retried_and_then_works(app, monkeypatch):
+    doc = add(app, HALVERN, "halvern/invoice-OR-1190.pdf")
+    real, calls = app.store.get, []
+
+    def flaky(key):
+        calls.append(key)
+        if len(calls) == 1:
+            raise TimeoutError("storage is slow")
+        return real(key)
+
+    monkeypatch.setattr(app.store, "get", flaky)
+    monkeypatch.setattr(app.queue, "retry", lambda job, delay_seconds: type(app.queue).retry(app.queue, job, 0))
+    assert drain(app) == ["retry", "done"] and status(app, doc) == "ready"
+
+
+def test_it_gives_up_after_the_last_attempt(app, monkeypatch):
+    doc = add(app, HALVERN, "halvern/invoice-OR-1190.pdf")
+    monkeypatch.setattr(app.store, "get", lambda key: (_ for _ in ()).throw(TimeoutError("still slow")))
+    monkeypatch.setattr(app.queue, "retry", lambda job, delay_seconds: type(app.queue).retry(app.queue, job, 0))
+    assert drain(app) == ["retry", "retry", "gave_up"]
+    assert "Gave up after 3 attempts" in app.documents.get(HALVERN, doc)["error"]
+
+
+def test_a_job_that_is_being_worked_on_is_hidden(app):
+    add(app, HALVERN, "halvern/invoice-OR-1190.pdf")
+    assert app.queue.receive() is not None
+    assert app.queue.receive() is None                   # a second worker sees nothing
+
+
+def test_delete_removes_everything(app):
+    doc = add(app, HALVERN, "halvern/invoice-OR-1190.pdf")
+    drain(app)
+    app.documents.delete(HALVERN, doc)
+    with pytest.raises(NotFound):
+        app.documents.get(HALVERN, doc)
+    with app.db.tenant("halvern") as tx:
+        assert tx.one("select count(*) as n from chunks")["n"] == 0
+    assert not list(app.store.folder.rglob("*.pdf"))
+
+
+@pytest.mark.parametrize("name, sha, size", [("a.exe", "0" * 64, 10), ("a.pdf", "short", 10), ("a.pdf", "0" * 64, 0), ("a.pdf", "0" * 64, 10**9)])
+def test_uploads_are_checked_before_a_link_is_given(app, name, sha, size):
+    with pytest.raises(ValueError):
+        app.documents.start_upload(HALVERN, name, sha, size)
+
+
+def test_samples_exist():
+    assert len(list(SAMPLES.rglob("*.pdf"))) >= 17

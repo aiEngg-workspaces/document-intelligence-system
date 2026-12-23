@@ -1,8 +1,8 @@
 # Document Intelligence System
 
-> **You are on step 1 of 7, `01-naive-rag`.** Start with [the guide for this step](docs/steps/01-naive-rag.md). The page below describes the finished system on `main`.
+> **You are on step 2 of 7, `02-ingestion-pipeline`.** Start with [the guide for this step](docs/steps/02-ingestion-pipeline.md). The page below describes the finished system on `main`.
 >
-> **What breaks next:** somebody uploads 500 files at once. That is `02-ingestion-pipeline`.
+> **What breaks next:** a scan has no text and nobody notices a wrong total. That is `03-document-intelligence`.
 
 **One system design question, from the first sentence to a running system on AWS.**
 

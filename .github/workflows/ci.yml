@@ -3,8 +3,15 @@ on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 2s --health-retries 30
     steps:
       - uses: actions/checkout@v5
+      - run: sudo apt-get install -y tesseract-ocr
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --extra local
       - run: uv run ruff check .

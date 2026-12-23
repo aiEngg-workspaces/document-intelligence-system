@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document Intelligence</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 2h8l5 5v15H6z' fill='%231d4ed8'/><path d='M9 12h7M9 16h5' stroke='white' stroke-width='1.8'/></svg>">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="signin" class="signin" hidden>
+  <form class="card">
+    <h1>Document Intelligence</h1>
+    <p class="muted">Ask your contracts, invoices, policies and manuals.</p>
+    <label>Company <select id="in-company"></select></label>
+    <label>Role <select id="in-role"><option value="reviewer">Reviewer (can approve)</option><option value="analyst">Analyst (can only ask)</option></select></label>
+    <label id="code-row" hidden>Access code <input id="in-code" type="password" autocomplete="off"></label>
+    <button class="primary">Sign in</button>
+    <p id="in-error" class="error" role="alert"></p>
+  </form>
+</div>
+<div id="shell" hidden>
+  <header>
+    <b class="brand">Document Intelligence</b>
+    <nav id="tabs"></nav>
+    <span class="grow"></span>
+    <span id="who" class="muted"></span>
+    <button id="signout" class="quiet">Switch company</button>
+  </header>
+  <main id="view"></main>
+</div>
+<aside id="drawer" hidden aria-label="Source"></aside>
+<div id="toast" role="status"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
