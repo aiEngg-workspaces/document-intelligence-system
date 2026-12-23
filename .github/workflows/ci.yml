@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: sudo apt-get install -y tesseract-ocr
       - uses: astral-sh/setup-uv@v7
-      - run: uv sync --extra local
+      - run: uv sync --locked --extra local
       - run: uv run ruff check .
       - run: uv run pytest
       # The quality gate: right page found, fields read correctly, no company sees another one. Free, because no model is called.
