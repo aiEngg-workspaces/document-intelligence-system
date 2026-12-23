@@ -30,10 +30,11 @@ flowchart LR
 
 **The trap to show:** `tests/test_questions.py::test_dangerous_sql_never_reaches_the_database`. One of those queries is a plain `SELECT` that would switch off the wall between two companies.
 
-**Two bugs we made, because yours will look the same**
+**Three bugs we made, because yours will look the same**
 
 - **A price is only right for a time.** Our first SQL view knew the signed prices but not the amendments, so it accused an invoice that was correct. Now every price has a `valid_from` and a `valid_until`, and the invoice date picks the right one.
 - **An empty result looks like an answer.** The user wrote "SM-40 servo motor", the invoice says "Servo motor SM-40", the query found nothing, and the agent said "not in your documents". Now the tool explains that nothing matched and what to try. The agent reads that and gets it right on the second attempt. Write tool results for the model, as you write error messages for people.
+- **Asking twice started two disputes.** The upload was safe to repeat and the action was not. Now the database allows one waiting proposal for each invoice, and a second question only updates the reason.
 
 **Read in this order:** `agents/graph.py` → `agents/tools.py` → `agents/sql.py`.
 

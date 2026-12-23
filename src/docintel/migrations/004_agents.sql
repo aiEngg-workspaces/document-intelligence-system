@@ -10,6 +10,8 @@ create table approvals (
     created_at  timestamptz not null default now()
 );
 select protect('approvals');
+-- Asking twice must not start two disputes: one waiting proposal for each invoice.
+create unique index approvals_one_waiting on approvals (tenant_id, kind, (payload->>'invoice_number')) where status = 'pending';
 
 -- Extracted fields as ordinary tables, so questions with "how many" and "how much" can use SQL instead of search.
 -- security_invoker makes the views obey row-level security of whoever is asking.

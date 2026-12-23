@@ -97,7 +97,10 @@ class Toolbox:
         with self.db.tenant(self.user.tenant_id) as tx:
             payload = {"invoice_number": invoice_number, "reason": reason[:1000]}
             row = tx.one("insert into approvals (tenant_id, kind, payload, asked_by) "
-                         "values (%(t)s, %(k)s, %(p)s::jsonb, %(u)s) returning id",
+                         "values (%(t)s, %(k)s, %(p)s::jsonb, %(u)s) "
+                         "on conflict (tenant_id, kind, (payload->>'invoice_number')) "
+                         "where status = 'pending' "              # asked twice, waits once
+                         "do update set payload = excluded.payload returning id",
                          t=self.user.tenant_id, k=kind, p=json.dumps(payload), u=self.user.id)
         self.approval = {"id": row["id"], "kind": kind, **payload}
         return {"status": "waiting for a person to approve", "approval_id": row["id"]}
