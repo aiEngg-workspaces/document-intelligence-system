@@ -1,4 +1,4 @@
-"""Embedder adapters. The default one runs on your laptop, free of charge."""
+"""Embedder and Reranker adapters that run on your laptop, free of charge."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import logging
 import math
 import re
 
+from ..domain import Hit
 from ..models.prices import cost_usd
 from ..platform.tracing import add_usage
 
@@ -68,3 +69,19 @@ class OpenAIEmbedder:
 
     def query(self, text: str) -> list[float]:
         return self.documents([text])[0]
+
+
+class CrossEncoderReranker:
+    """Reads the question and one chunk together, which is slower and more accurate than comparing vectors."""
+
+    def __init__(self):
+        from fastembed.rerank.cross_encoder import TextCrossEncoder
+
+        self.model = TextCrossEncoder("Xenova/ms-marco-MiniLM-L-6-v2")
+
+    def rank(self, query: str, hits: list[Hit]) -> list[Hit]:
+        if not hits:
+            return []
+        scores = self.model.rerank(query, [f"{h.context}\n{h.section}\n{h.text}" for h in hits])
+        scored = [h.model_copy(update={"score": 1 / (1 + math.exp(-s))}) for h, s in zip(hits, scores, strict=True)]
+        return sorted(scored, key=lambda h: h.score, reverse=True)

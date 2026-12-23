@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
+from .domain import Hit
+
 
 @dataclass
 class UploadLink:
@@ -50,3 +52,8 @@ class Embedder(Protocol):
 
     def documents(self, texts: list[str]) -> list[list[float]]: ...
     def query(self, text: str) -> list[float]: ...
+
+
+class Reranker(Protocol):
+    def rank(self, query: str, hits: list[Hit]) -> list[Hit]:
+        """Return the hits in a better order. score becomes relevance to the query, from 0 to 1."""

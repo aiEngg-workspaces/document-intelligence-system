@@ -11,13 +11,16 @@ from functools import lru_cache
 from .adapters.ocr import TesseractOcr
 from .adapters.queue import PostgresQueue
 from .adapters.storage import LocalStore
+from .assistant import Assistant
 from .config import Settings, get_settings
 from .db import Database, PostgresDatabase
 from .ingestion.pipeline import Pipeline
 from .ingestion.service import DocumentService
 from .ingestion.worker import Worker
 from .models.gateway import LLM, Gateway
-from .ports import Embedder, JobQueue, ObjectStore
+from .ports import Embedder, JobQueue, ObjectStore, Reranker
+from .retrieval.search import Search
+from .retrieval.strategies import Retriever
 
 
 @dataclass
@@ -28,6 +31,8 @@ class App:
     queue: JobQueue
     documents: DocumentService
     worker: Worker
+    retriever: Retriever
+    assistant: Assistant
 
 
 def make_llm(name: str) -> LLM:
@@ -49,6 +54,13 @@ def make_embedder(s: Settings) -> Embedder:
     return FastEmbedder()
 
 
+def make_reranker(s: Settings) -> Reranker | None:
+    if s.reranker == "none":
+        return None
+    from .adapters.embeddings import CrossEncoderReranker
+    return CrossEncoderReranker()
+
+
 def build(settings: Settings) -> App:
     db = PostgresDatabase(settings.database_url)
     store, queue, ocr = LocalStore(settings.data_dir / "uploads", settings.auth_secret), PostgresQueue(db), TesseractOcr()
@@ -60,11 +72,14 @@ def build(settings: Settings) -> App:
     embedder = make_embedder(settings)
     if embedder.dim != settings.embed_dim:
         raise ValueError(f"EMBED_DIM is {settings.embed_dim} but {embedder.name} makes {embedder.dim} numbers")
+    retriever = Retriever(Search(db), embedder, make_reranker(settings), llm, settings)
     pipeline = Pipeline(db, store, ocr, llm, embedder, settings)
     return App(
         settings=settings, db=db, store=store, queue=queue,
         documents=DocumentService(db, store, queue, settings),
         worker=Worker(db, queue, pipeline, settings),
+        retriever=retriever,
+        assistant=Assistant(llm, retriever, settings),
     )
 
 

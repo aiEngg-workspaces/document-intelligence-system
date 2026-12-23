@@ -17,6 +17,7 @@ from ..models.gateway import Gateway
 from ..platform.tracing import span
 from ..ports import Embedder, ObjectStore, Ocr
 from .chunk import fixed_chunks, smart_chunks
+from .link import link_document
 from .parse import parse_pdf
 from .understand import classify, confidence, describe, extract, validate
 
@@ -86,3 +87,4 @@ class Pipeline:
                    "title = %(title)s, updated_at = now() where id = %(id)s::uuid",
                    s=status, p=len(pages), type=doc_type, sup=data.get("supplier") or "",
                    title=data.get("title") or "", id=document_id)
+            link_document(tx, document_id)

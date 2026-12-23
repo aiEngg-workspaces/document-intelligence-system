@@ -106,5 +106,21 @@ def test_uploads_are_checked_before_a_link_is_given(app, name, sha, size):
         app.documents.start_upload(HALVERN, name, sha, size)
 
 
+def test_links_work_whichever_file_comes_first(app):
+    amendment = add(app, HALVERN, "halvern/amendment-1-calder-freight.pdf")
+    drain(app)
+    contract = add(app, HALVERN, "halvern/msa-calder-freight.pdf")
+    drain(app)
+    assert [(x["kind"], x["direction"]) for x in app.documents.get(HALVERN, contract)["links"]] == [("amends", "in")]
+    assert app.documents.get(HALVERN, amendment)["links"][0]["id"] == contract
+
+
+def test_a_new_policy_retires_the_old_one(app):
+    for year in (2026, 2025):
+        add(app, HALVERN, f"halvern/travel-policy-{year}.pdf")
+    drain(app)
+    assert {d["name"]: d["current"] for d in app.documents.list(HALVERN)} == {"travel-policy-2025.pdf": False, "travel-policy-2026.pdf": True}
+
+
 def test_samples_exist():
     assert len(list(SAMPLES.rglob("*.pdf"))) >= 17

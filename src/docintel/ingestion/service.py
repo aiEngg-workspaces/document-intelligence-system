@@ -71,24 +71,27 @@ class DocumentService:
 
     def list(self, user: User) -> list[dict]:
         with self.db.tenant(user.tenant_id) as tx:
-            rows = tx.all("select d.id, d.name, d.status, d.doc_type, d.supplier, d.pages, d.error, true as current, d.created_at, "
+            rows = tx.all("select d.id, d.name, d.status, d.doc_type, d.supplier, d.pages, d.error, d.current, d.created_at, "
                           "coalesce(jsonb_array_length(e.issues), 0) as issues "
                           "from documents d left join extractions e on e.document_id = d.id order by d.name")
         return rows
 
     def get(self, user: User, document_id: str) -> dict:
         with self.db.tenant(user.tenant_id) as tx:
-            doc = tx.one("select id, name, status, doc_type, supplier, pages, error, created_at from documents "
+            doc = tx.one("select id, name, status, doc_type, supplier, pages, error, current, created_at from documents "
                          "where id = %(id)s::uuid", id=document_id)
             if doc is None:
                 raise NotFound(document_id)      # another tenant's document looks exactly like one that does not exist
             found = tx.one("select data, confidence, issues, reviewed_by from extractions where document_id = %(id)s::uuid", id=document_id)
             chunks = tx.all("select ordinal, page, section, text, context from chunks "
                             "where document_id = %(id)s::uuid and chunker = 'smart' order by ordinal", id=document_id)
+            links = tx.all("select l.kind, case when l.from_id = %(id)s::uuid then 'out' else 'in' end as direction, d.id, d.name "
+                           "from links l join documents d on d.id = case when l.from_id = %(id)s::uuid then l.to_id else l.from_id end "
+                           "where l.from_id = %(id)s::uuid or l.to_id = %(id)s::uuid order by d.name", id=document_id)
         extraction = {k: as_json(v) if k != "reviewed_by" else v for k, v in found.items()} if found else None
         if extraction:
             extraction["data"] = in_order(doc["doc_type"], extraction["data"])
-        return {**doc, "extraction": extraction, "chunks": chunks, "links": []}
+        return {**doc, "extraction": extraction, "chunks": chunks, "links": links}
 
     def file(self, user: User, document_id: str) -> tuple[str, bytes]:
         with self.db.tenant(user.tenant_id) as tx:
@@ -106,7 +109,7 @@ class DocumentService:
             raise NotFound(f"{document_id} page {page}") from e
 
     def delete(self, user: User, document_id: str) -> None:
-        """Remove the file and everything we derived from it: chunks, vectors and fields."""
+        """Remove the file and everything we derived from it: chunks, vectors, fields and links."""
         with self.db.tenant(user.tenant_id) as tx:
             doc = tx.one("delete from documents where id = %(id)s::uuid returning storage_key", id=document_id)
         if doc is None:

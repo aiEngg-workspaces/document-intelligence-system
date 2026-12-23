@@ -1,6 +1,7 @@
 """The app through its front door, the way the browser uses it."""
 
 import hashlib
+import json
 
 import pytest
 from conftest import SAMPLES, drain
@@ -20,6 +21,14 @@ def client(library):
 def sign_in(client, tenant="halvern", role="reviewer"):
     token = client.post("/api/sign-in", json={"tenant": tenant, "role": role}).json()["token"]
     return {"Authorization": f"Bearer {token}"}
+
+
+def events(response):
+    out = []
+    for block in response.text.strip().split("\n\n"):
+        kind, data = block.split("\n", 1)
+        out.append((kind.removeprefix("event: "), json.loads(data.removeprefix("data: "))))
+    return out
 
 
 def test_everything_needs_a_sign_in(client):
@@ -57,7 +66,22 @@ def test_a_person_corrects_a_field(client):
     assert after["status"] == "ready" and after["extraction"]["data"]["total"] == 5196.0 and after["extraction"]["reviewed_by"] == "demo"
 
 
+def test_bad_input_gets_a_clear_answer(client):
+    me = sign_in(client)
+    assert client.post("/api/ask", json={"question": "hi there", "strategy": "magic"}, headers=me).status_code == 422
+    assert client.post("/api/ask", json={"question": " "}, headers=me).status_code == 422
+
+
 def test_the_access_code_protects_a_public_link(client, library, monkeypatch):
     monkeypatch.setattr(library.settings, "access_code", "open-sesame")
     assert client.post("/api/sign-in", json={"tenant": "halvern"}).status_code == 401
     assert client.post("/api/sign-in", json={"tenant": "halvern", "code": "open-sesame"}).status_code == 200
+
+
+def test_the_answer_streams(client):
+    me = sign_in(client)
+    got = events(client.post("/api/ask", json={"question": "What does error E-417 mean?", "strategy": "advanced"}, headers=me))
+    kinds = [k for k, _ in got]
+    assert kinds.count("token") > 3 and kinds[-1] == "answer"
+    answer = got[-1][1]
+    assert "Brake" in answer["text"] and answer["citations"][0]["page"] == 3

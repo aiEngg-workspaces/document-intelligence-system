@@ -16,6 +16,7 @@ class Settings(BaseSettings):
 
     # --- which implementation sits behind each port ---
     embedder: str = "fastembed"     # hash | fastembed | openai
+    reranker: str = "cross-encoder"  # none | cross-encoder
 
     # --- models: "offline" needs no key; otherwise "<provider>:<model id>" ---
     model: str = "offline"
@@ -35,6 +36,11 @@ class Settings(BaseSettings):
     max_pages: int = 100
     max_attempts: int = 3
     review_below: float = 0.8       # a required field under this confidence goes to a person
+
+    # --- retrieval ---
+    default_strategy: str = "advanced"
+    top_k: int = 5
+    candidates: int = 20
 
     # --- protection ---
     auth_secret: str = "change-me-in-production"

@@ -23,7 +23,7 @@ def make_settings(tmp: Path, **changes) -> Settings:
     base = ADMIN.rsplit("/", 1)[0]
     app_url = f"{base.split('//')[0]}//docintel_app:app@{base.split('@')[1]}/{TEST_DB}"
     values = {"database_url": app_url, "admin_database_url": f"{base}/{TEST_DB}", "data_dir": tmp, "model": "offline",
-              "embedder": "hash", "small_model": "", "fallback_model": ""}
+              "embedder": "hash", "reranker": "none", "small_model": "", "fallback_model": ""}
     return Settings(_env_file=None, **{**values, **changes})
 
 
