@@ -16,3 +16,5 @@ jobs:
       - run: uv sync --extra local
       - run: uv run ruff check .
       - run: uv run pytest
+      # The quality gate: right page found, fields read correctly, no company sees another one. Free, because no model is called.
+      - run: uv run docintel migrate && uv run docintel load && uv run docintel eval --strategies advanced --gate

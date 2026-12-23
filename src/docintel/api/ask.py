@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from ..answering.checks import BadQuestion, check_question
 from ..domain import User
 from ..models.gateway import ModelUnavailable
+from ..platform.guard import BudgetSpent, TooFast
 from ..retrieval.strategies import STRATEGIES
 from .deps import CurrentUser, Wired
 
@@ -23,6 +24,7 @@ router = APIRouter()
 class Question(BaseModel):
     question: str
     strategy: str = "auto"
+    use_cache: bool = True
 
 
 @router.get("/api/strategies")
@@ -38,6 +40,7 @@ def ask(body: Question, app: Wired, user: CurrentUser) -> StreamingResponse:
         check_question(body.question)
     except BadQuestion as e:
         raise HTTPException(422, str(e)) from e
+    app.limiter.spend(f"{user.tenant_id}:{user.id}")
     return StreamingResponse(_events(app, user, body), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
@@ -48,10 +51,10 @@ def _events(app, user: User, body: Question) -> Iterator[str]:
 
     def work() -> None:
         try:
-            answer = app.assistant.ask(user, body.question, body.strategy,
+            answer = app.assistant.ask(user, body.question, body.strategy, body.use_cache,
                                        on_token=lambda t: out.put(("token", t)), on_step=lambda s: out.put(("step", s)))
             out.put(("answer", answer.model_dump()))
-        except ModelUnavailable as e:
+        except (BudgetSpent, ModelUnavailable, TooFast) as e:
             out.put(("error", str(e)))
         except Exception:  # noqa: BLE001 - details go to the log, never to the browser
             import logging

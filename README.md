@@ -1,8 +1,8 @@
 # Document Intelligence System
 
-> **You are on step 5 of 7, `05-agents`.** Start with [the guide for this step](docs/steps/05-agents.md). The page below describes the finished system on `main`.
+> **You are on step 6 of 7, `06-trust`.** Start with [the guide for this step](docs/steps/06-trust.md). The page below describes the finished system on `main`.
 >
-> **What breaks next:** nobody knows if the last change made it better. That is `06-trust`.
+> **What breaks next:** it only runs on a laptop. That is `07-aws`.
 
 **One system design question, from the first sentence to a running system on AWS.**
 

@@ -23,7 +23,7 @@ def make_settings(tmp: Path, **changes) -> Settings:
     base = ADMIN.rsplit("/", 1)[0]
     app_url = f"{base.split('//')[0]}//docintel_app:app@{base.split('@')[1]}/{TEST_DB}"
     values = {"database_url": app_url, "admin_database_url": f"{base}/{TEST_DB}", "data_dir": tmp, "model": "offline",
-              "embedder": "hash", "reranker": "none", "small_model": "", "fallback_model": ""}
+              "embedder": "hash", "reranker": "none", "small_model": "", "fallback_model": "", "requests_per_minute": 1000}
     return Settings(_env_file=None, **{**values, **changes})
 
 
@@ -40,7 +40,7 @@ def app(database, tmp_path):
     """An empty system."""
     a = build(make_settings(tmp_path))
     with psycopg.connect(a.settings.admin_database_url, autocommit=True) as conn:
-        conn.execute("truncate documents, jobs, approvals cascade")
+        conn.execute("truncate documents, jobs, approvals, traces, answer_cache, buckets, spend cascade")
     yield a
     a.db.close()
 

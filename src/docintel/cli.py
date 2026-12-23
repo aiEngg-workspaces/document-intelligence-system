@@ -7,6 +7,7 @@
     docintel ask "question"       ask as Halvern Robotics (--strategy naive|hybrid|..., --tenant osterly)
     docintel worker               process uploads for ever
     docintel serve                run the web app
+    docintel eval                 score every strategy on the golden set
 """
 
 from __future__ import annotations
@@ -82,9 +83,13 @@ def main() -> None:
     p.add_argument("question")
     p.add_argument("--strategy", default="auto")
     p.add_argument("--tenant", default="halvern")
+    p.add_argument("--trace", action="store_true", help="show every step with its time and cost")
     sub.add_parser("worker")
     p = sub.add_parser("serve")
     p.add_argument("--port", type=int, default=8000)
+    p = sub.add_parser("eval")
+    p.add_argument("--strategies", default="")
+    p.add_argument("--gate", action="store_true", help="fail if quality drops below the agreed line")
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING, format="%(message)s", stream=sys.stderr)
 
@@ -113,7 +118,7 @@ def run(app, args) -> None:
         logging.getLogger("docintel.worker").setLevel(logging.INFO)
         app.worker.run_forever()
     elif args.command == "ask":
-        answer = app.assistant.ask(User(id="cli", tenant_id=args.tenant), args.question, args.strategy,
+        answer = app.assistant.ask(User(id="cli", tenant_id=args.tenant), args.question, args.strategy, use_cache=False,
                                    on_step=lambda s: print("  ·", {k: v for k, v in s.items() if k != "kind"}, file=sys.stderr))
         print(f"\n{answer.text}\n")
         for c in answer.citations:
@@ -121,3 +126,11 @@ def run(app, args) -> None:
         for w in answer.warnings:
             print(f"  ! {w}")
         print(f"  {answer.route} · {answer.strategy} · {answer.latency_ms} ms · ${answer.cost_usd:.5f}")
+        if args.trace:
+            with app.db.tenant(args.tenant) as tx:
+                from .db import as_json
+                for s in as_json(tx.one("select body from traces where id = %(id)s", id=answer.trace_id)["body"])["spans"]:
+                    print(f"  {s['ms']:6} ms  {'  ' * s['depth']}{s['name']}  {s['attributes'] or ''}")
+    elif args.command == "eval":
+        from .evals.run import run_eval
+        sys.exit(run_eval(app, [s for s in args.strategies.split(",") if s], gate=args.gate))

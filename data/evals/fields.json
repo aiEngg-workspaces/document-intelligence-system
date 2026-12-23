@@ -1,0 +1,70 @@
+{
+  "invoice-INV-2071.pdf": {
+    "supplier": "Calder Freight",
+    "invoice_number": "INV-2071",
+    "invoice_date": "2026-09-12",
+    "total": 5294.7,
+    "surcharge": 392.2
+  },
+  "invoice-INV-2098.pdf": {
+    "supplier": "Calder Freight",
+    "invoice_number": "INV-2098",
+    "po_number": "PO-5561",
+    "total": 7646.4,
+    "surcharge": 566.4
+  },
+  "invoice-BW-88310.pdf": {
+    "supplier": "Brightwell Components",
+    "invoice_number": "BW-88310",
+    "total": 29600.0,
+    "due_date": "2026-12-05"
+  },
+  "invoice-BW-88342.pdf": {
+    "supplier": "Brightwell Components",
+    "invoice_number": "BW-88342",
+    "total": 5916.0
+  },
+  "invoice-OR-1190.pdf": {
+    "supplier": "Orrin Facilities",
+    "invoice_number": "OR-1190",
+    "total": 8400.0
+  },
+  "invoice-TSL-0447-scan.pdf": {
+    "supplier": "Tessaly Cloud",
+    "invoice_number": "TSL-0447",
+    "invoice_date": "2026-11-15",
+    "total": 7606.0
+  },
+  "msa-calder-freight.pdf": {
+    "supplier": "Calder Freight",
+    "customer": "Halvern Robotics",
+    "termination_notice_days": 60,
+    "payment_days": 30,
+    "liability_cap_usd": 250000,
+    "term_months": 24
+  },
+  "msa-brightwell-components.pdf": {
+    "supplier": "Brightwell Components",
+    "termination_notice_days": 90,
+    "payment_days": 45,
+    "liability_cap_usd": 1000000,
+    "term_months": 36
+  },
+  "msa-tessaly-cloud.pdf": {
+    "supplier": "Tessaly Cloud",
+    "termination_notice_days": 30,
+    "payment_days": 15,
+    "liability_cap_usd": 500000,
+    "governing_law": "England and Wales"
+  },
+  "msa-orrin-facilities.pdf": {
+    "supplier": "Orrin Facilities",
+    "termination_notice_days": 45,
+    "payment_days": 30,
+    "liability_cap_usd": 100000,
+    "renewal_months": 6
+  },
+  "amendment-1-calder-freight.pdf": {
+    "supplier": "Calder Freight"
+  }
+}

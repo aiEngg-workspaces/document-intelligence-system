@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     # --- protection ---
     auth_secret: str = "change-me-in-production"
     access_code: str = ""           # when set, sign-in needs this code (use it on any public URL)
+    requests_per_minute: int = 20
+    daily_budget_usd: float = 1.00  # hard stop for model spend per day, across all users
+    cache_similarity: float = 0.97
+    cache_enabled: bool = True
 
 
 @lru_cache

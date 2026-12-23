@@ -185,5 +185,5 @@ def test_many_people_can_ask_at_once(library):
 
     asks = [(HALVERN, "What does error E-417 mean?", "Brake"), (OSTERLY, "What does Calder Freight charge per mile for refrigerated haulage?", "2.10")] * 6
     with ThreadPoolExecutor(8) as pool:
-        answers = list(pool.map(lambda a: library.assistant.ask(a[0], a[1]).text, asks))
+        answers = list(pool.map(lambda a: library.assistant.ask(a[0], a[1], use_cache=False).text, asks))
     assert all(want in got for (_, _, want), got in zip(asks, answers, strict=True)), answers

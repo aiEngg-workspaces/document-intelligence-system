@@ -32,7 +32,7 @@ def events(response):
 
 
 def test_everything_needs_a_sign_in(client):
-    for path in ("/api/documents", "/api/reviews"):
+    for path in ("/api/documents", "/api/reviews", "/api/ops", "/api/traces", "/api/evals"):
         assert client.get(path).status_code == 401
 
 
@@ -55,6 +55,17 @@ def test_another_companys_document_looks_like_it_does_not_exist(client):
     for call in (client.get(f"/api/documents/{mine}", headers=other), client.get(f"/api/documents/{mine}/file", headers=other),
                  client.delete(f"/api/documents/{mine}", headers=other), client.get("/api/documents/not-an-id", headers=other)):
         assert call.status_code == 404
+
+
+def test_the_answer_streams_and_leaves_a_trace(client):
+    me = sign_in(client)
+    got = events(client.post("/api/ask", json={"question": "What does error E-417 mean?", "strategy": "advanced"}, headers=me))
+    kinds = [k for k, _ in got]
+    assert kinds.count("token") > 3 and kinds[-1] == "answer"
+    answer = got[-1][1]
+    assert "Brake" in answer["text"] and answer["citations"][0]["page"] == 3
+    spans = [s["name"] for s in client.get(f"/api/traces/{answer['trace_id']}", headers=me).json()["spans"]]
+    assert "retrieve:advanced" in spans and "model:answer" in spans
 
 
 def test_a_person_corrects_a_field(client):
@@ -86,10 +97,5 @@ def test_the_access_code_protects_a_public_link(client, library, monkeypatch):
     assert client.post("/api/sign-in", json={"tenant": "halvern", "code": "open-sesame"}).status_code == 200
 
 
-def test_the_answer_streams(client):
-    me = sign_in(client)
-    got = events(client.post("/api/ask", json={"question": "What does error E-417 mean?", "strategy": "advanced"}, headers=me))
-    kinds = [k for k, _ in got]
-    assert kinds.count("token") > 3 and kinds[-1] == "answer"
-    answer = got[-1][1]
-    assert "Brake" in answer["text"] and answer["citations"][0]["page"] == 3
+def test_health(client):
+    assert client.get("/healthz").json() == {"ok": True} == client.get("/readyz").json()

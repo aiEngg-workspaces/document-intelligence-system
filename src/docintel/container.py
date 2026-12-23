@@ -18,6 +18,8 @@ from .ingestion.pipeline import Pipeline
 from .ingestion.service import DocumentService
 from .ingestion.worker import Worker
 from .models.gateway import LLM, Gateway
+from .platform.cache import AnswerCache
+from .platform.guard import Budget, RateLimiter
 from .ports import Embedder, JobQueue, ObjectStore, Reranker
 from .retrieval.search import Search
 from .retrieval.strategies import Retriever
@@ -33,6 +35,8 @@ class App:
     worker: Worker
     retriever: Retriever
     assistant: Assistant
+    limiter: RateLimiter
+    budget: Budget
 
 
 def make_llm(name: str) -> LLM:
@@ -64,10 +68,12 @@ def make_reranker(s: Settings) -> Reranker | None:
 def build(settings: Settings) -> App:
     db = PostgresDatabase(settings.database_url)
     store, queue, ocr = LocalStore(settings.data_dir / "uploads", settings.auth_secret), PostgresQueue(db), TesseractOcr()
+    budget = Budget(db, settings.daily_budget_usd)
     llm = Gateway(
         main=make_llm(settings.model),
         small=make_llm(settings.small_model) if settings.small_model else None,
         fallback=make_llm(settings.fallback_model) if settings.fallback_model else None,
+        before_call=budget.check, after_call=budget.add,
     )
     embedder = make_embedder(settings)
     if embedder.dim != settings.embed_dim:
@@ -79,7 +85,8 @@ def build(settings: Settings) -> App:
         documents=DocumentService(db, store, queue, settings),
         worker=Worker(db, queue, pipeline, settings),
         retriever=retriever,
-        assistant=Assistant(db, llm, retriever, settings),
+        assistant=Assistant(db, llm, retriever, AnswerCache(db, settings.cache_similarity, settings.cache_enabled), settings),
+        limiter=RateLimiter(db, settings.requests_per_minute), budget=budget,
     )
 
 
