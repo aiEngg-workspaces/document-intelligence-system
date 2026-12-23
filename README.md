@@ -1,8 +1,8 @@
 # Document Intelligence System
 
-> **You are on step 4 of 7, `04-advanced-rag`.** Start with [the guide for this step](docs/steps/04-advanced-rag.md). The page below describes the finished system on `main`.
+> **You are on step 5 of 7, `05-agents`.** Start with [the guide for this step](docs/steps/05-agents.md). The page below describes the finished system on `main`.
 >
-> **What breaks next:** no search can count, and an invoice needs three documents. That is `05-agents`.
+> **What breaks next:** nobody knows if the last change made it better. That is `06-trust`.
 
 **One system design question, from the first sentence to a running system on AWS.**
 

@@ -8,6 +8,8 @@
     advanced      rerank + filters from the question + follow the links to amendments   (the default)
     corrective    advanced, then check the results; if they are weak, rewrite the question and try again
     long_context  no search at all: give the model the whole library
+
+The agentic version, where the model itself decides what to search, lives in agents/.
 """
 
 from __future__ import annotations

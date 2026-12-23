@@ -32,7 +32,7 @@ def strategies() -> list[str]:
 
 @router.post("/api/ask")
 def ask(body: Question, app: Wired, user: CurrentUser) -> StreamingResponse:
-    if body.strategy not in ("auto", *STRATEGIES):
+    if body.strategy not in ("auto", "agent", *STRATEGIES):
         raise HTTPException(422, "Unknown strategy")
     try:
         check_question(body.question)

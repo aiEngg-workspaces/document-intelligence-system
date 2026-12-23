@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     top_k: int = 5
     candidates: int = 20
 
+    # --- agent limits ---
+    agent_max_steps: int = 8
+
     # --- protection ---
     auth_secret: str = "change-me-in-production"
     access_code: str = ""           # when set, sign-in needs this code (use it on any public URL)

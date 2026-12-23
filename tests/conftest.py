@@ -40,7 +40,7 @@ def app(database, tmp_path):
     """An empty system."""
     a = build(make_settings(tmp_path))
     with psycopg.connect(a.settings.admin_database_url, autocommit=True) as conn:
-        conn.execute("truncate documents, jobs cascade")
+        conn.execute("truncate documents, jobs, approvals cascade")
     yield a
     a.db.close()
 

@@ -79,7 +79,7 @@ def build(settings: Settings) -> App:
         documents=DocumentService(db, store, queue, settings),
         worker=Worker(db, queue, pipeline, settings),
         retriever=retriever,
-        assistant=Assistant(llm, retriever, settings),
+        assistant=Assistant(db, llm, retriever, settings),
     )
 
 

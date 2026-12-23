@@ -66,6 +66,14 @@ def test_a_person_corrects_a_field(client):
     assert after["status"] == "ready" and after["extraction"]["data"]["total"] == 5196.0 and after["extraction"]["reviewed_by"] == "demo"
 
 
+def test_only_a_reviewer_can_approve_and_only_once(client):
+    boss, analyst = sign_in(client), sign_in(client, role="analyst")
+    events(client.post("/api/ask", json={"question": "Dispute invoice INV-2098 if it is overcharged"}, headers=analyst))
+    action = client.get("/api/reviews", headers=boss).json()["actions"][0]["id"]
+    url = f"/api/approvals/{action}/approve"
+    assert [client.post(url, headers=analyst).status_code, client.post(url, headers=boss).status_code, client.post(url, headers=boss).status_code] == [403, 200, 409]
+
+
 def test_bad_input_gets_a_clear_answer(client):
     me = sign_in(client)
     assert client.post("/api/ask", json={"question": "hi there", "strategy": "magic"}, headers=me).status_code == 422
