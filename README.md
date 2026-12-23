@@ -144,7 +144,7 @@ learn/              13 lessons
 uv run pytest
 ```
 
-117 tests, about 20 seconds, no paid model. They need the database from `docker compose`.
+118 tests, about 20 seconds, no paid model. They need the database from `docker compose`.
 
 ## Not included, on purpose
 
