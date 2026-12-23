@@ -66,9 +66,29 @@ class PostgresTx:
         return rows[0] if rows else None
 
 
+def iam_connection(region: str) -> type[psycopg.Connection]:
+    """A connection class that signs in to Aurora with a fresh 15-minute IAM token instead of a password."""
+
+    class IamConnection(psycopg.Connection):
+        @classmethod
+        def connect(cls, conninfo: str = "", **kwargs):
+            from .adapters.aws import database_token
+
+            c = psycopg.conninfo.conninfo_to_dict(conninfo)
+            token = database_token(c["host"], int(c.get("port", 5432)), c["user"], region)
+            return super().connect(conninfo, password=token, **kwargs)
+
+    return IamConnection
+
+
 class PostgresDatabase:
-    def __init__(self, url: str, size: int = 12):
-        self.pool = ConnectionPool(url, min_size=1, max_size=size, open=True, kwargs={"row_factory": dict_row})
+    def __init__(self, url: str, size: int = 12, iam_region: str = ""):
+        """On AWS (iam_region set) idle connections are given back quickly, so that Aurora can go to sleep."""
+        on_aws = bool(iam_region)
+        self.pool = ConnectionPool(
+            url, min_size=0 if on_aws else 1, max_size=size, open=True, max_idle=20 if on_aws else 600, timeout=60,
+            connection_class=iam_connection(iam_region) if on_aws else psycopg.Connection,
+            check=ConnectionPool.check_connection if on_aws else None, kwargs={"row_factory": dict_row})
 
     @contextmanager
     def tenant(self, tenant_id: str) -> Iterator[PostgresTx]:
@@ -89,10 +109,11 @@ def migration_files() -> list[Path]:
     return sorted(MIGRATIONS.glob("*.sql"))
 
 
-def migrate(admin_url: str, embed_dim: int) -> list[str]:
+def migrate(admin_url: str, embed_dim: int, iam_region: str = "") -> list[str]:
     """Apply the numbered SQL files that have not run yet, in order."""
     applied = []
-    with psycopg.connect(admin_url, autocommit=True) as conn:
+    connect = iam_connection(iam_region).connect if iam_region else psycopg.connect
+    with connect(admin_url, autocommit=True) as conn:
         conn.execute("create table if not exists schema_migrations (name text primary key, applied_at timestamptz default now())")
         done = {r[0] for r in conn.execute("select name from schema_migrations")}
         for f in migration_files():

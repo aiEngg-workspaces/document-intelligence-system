@@ -29,7 +29,9 @@ TENANTS = {"halvern": "Halvern Robotics", "osterly": "Osterly Foods", "halvern-f
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    threading.Thread(target=get_app().worker.run_forever, daemon=True).start()     # one command starts everything
+    s = get_app().settings
+    if s.queue == "postgres":            # laptop only: run the worker beside the API so one command starts everything
+        threading.Thread(target=get_app().worker.run_forever, daemon=True).start()
     yield
 
 

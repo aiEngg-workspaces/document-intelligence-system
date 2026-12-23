@@ -51,7 +51,7 @@ def ops(app: Wired, user: CurrentUser) -> dict:
     return {"documents": {r["status"]: r["n"] for r in by_status}, "last_24_hours": speed,
             "budget": {"spent": app.budget.spent_today(), "limit": s.daily_budget_usd},
             "setup": {"model": s.model, "small_model": s.small_model or s.model, "embeddings": app.retriever.embedder.name,
-                      "reranker": s.reranker}}
+                      "reranker": s.reranker, "storage": s.storage, "queue": s.queue, "ocr": s.ocr}}
 
 
 @router.get("/api/evals")

@@ -1,7 +1,9 @@
 """Every setting in one place. Values come from the environment or a local .env file.
 
+The same code runs on a laptop and on AWS. Only these settings change.
 """
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -15,8 +17,11 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     # --- which implementation sits behind each port ---
-    embedder: str = "fastembed"     # hash | fastembed | openai
-    reranker: str = "cross-encoder"  # none | cross-encoder
+    storage: str = "local"          # local | s3
+    queue: str = "postgres"         # postgres | sqs
+    ocr: str = "tesseract"          # tesseract | textract
+    embedder: str = "fastembed"     # hash | fastembed | bedrock | openai
+    reranker: str = "cross-encoder"  # none | cross-encoder | llm
 
     # --- models: "offline" needs no key; otherwise "<provider>:<model id>" ---
     model: str = "offline"
@@ -26,10 +31,15 @@ class Settings(BaseSettings):
     # --- data ---
     database_url: str = "postgresql://docintel_app:app@localhost:5433/docintel"
     admin_database_url: str = "postgresql://postgres:postgres@localhost:5433/docintel"
+    database_iam: bool = False      # sign in with an IAM token instead of a password (Aurora)
     embed_dim: int = 384
     data_dir: Path = ROOT / "data"
 
-    aws_region: str = "us-east-1"   # only for models on Amazon Bedrock
+    # --- AWS ---
+    aws_region: str = "us-east-1"
+    s3_bucket: str = ""
+    sqs_queue_url: str = ""
+    bedrock_embed_model: str = "amazon.titan-embed-text-v2:0"
 
     # --- pipeline ---
     max_upload_mb: int = 20
@@ -57,4 +67,7 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     load_dotenv(ROOT / ".env")      # OpenAI, Anthropic and AWS libraries look for their keys in the environment
+    if path := os.environ.get("SECRETS_PATH"):
+        from .adapters.aws import load_secrets
+        load_secrets(path, os.environ.get("AWS_REGION", "us-east-1"))
     return Settings()

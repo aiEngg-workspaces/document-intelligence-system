@@ -1,4 +1,4 @@
-"""ObjectStore adapter: a folder. It works like S3, with signed links for direct uploads."""
+"""ObjectStore adapters: a folder on the laptop, S3 on AWS."""
 
 from __future__ import annotations
 

@@ -43,6 +43,8 @@ class ModelUnavailable(RuntimeError):
 def worth_retrying(e: Exception) -> bool:
     """Busy, slow or broken servers may recover. A wrong key or a bad request will not."""
     status = getattr(e, "status_code", None)
+    if status is None and isinstance(getattr(e, "response", None), dict):                 # AWS errors
+        status = e.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
     return "credentials" not in str(e).lower() and (status is None or status in (408, 409, 429) or status >= 500)
 
 

@@ -3,8 +3,8 @@
 Two kinds of failure need two different answers:
   the file is bad        a locked or empty PDF. Trying again cannot help, so fail now and say why.
   the world is bad       a timeout or a busy model. Wait and try again, a little longer each time.
-After max_attempts we stop, mark the document as failed and keep the reason, because a problem that survives three attempts
-needs a person.
+After max_attempts we stop, mark the document as failed and keep the reason. On AWS the message also lands in the
+dead-letter queue, which raises an alarm, because a problem that survives three attempts needs a person.
 """
 
 from __future__ import annotations

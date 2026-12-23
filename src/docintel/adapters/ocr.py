@@ -1,4 +1,4 @@
-"""Ocr adapter: Tesseract, free and local."""
+"""Ocr adapters: Tesseract on the laptop. Textract on AWS lives in aws.py."""
 
 import io
 

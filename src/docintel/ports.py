@@ -1,7 +1,14 @@
 """The ports: what the core needs from the outside world.
 
-Business code imports these and never a database driver or a cloud library. The working versions live in adapters/, and
-container.py is the only file that knows which one is used. In the last step, every port gets a second version: AWS.
+Business code imports these, never boto3 or psycopg. Each port has a laptop version and an AWS version
+in adapters/, and container.py is the only file that chooses between them.
+
+    port           laptop                AWS
+    ObjectStore    a folder              S3
+    JobQueue       a Postgres table      SQS
+    Ocr            Tesseract             Textract
+    Embedder       fastembed (free)      Bedrock
+    Reranker       a small cross-encoder a small model on Bedrock
 """
 
 from __future__ import annotations

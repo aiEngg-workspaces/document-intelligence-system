@@ -1,4 +1,4 @@
-"""JobQueue adapter: a Postgres table. It follows the same three rules as SQS and most other queues.
+"""JobQueue adapters: a Postgres table on the laptop, SQS on AWS. Both follow the same three rules.
 
 1. Receiving a job hides it for a while; it is not deleted.
 2. If the worker finishes, it deletes the job. If the worker dies, the job shows up again.

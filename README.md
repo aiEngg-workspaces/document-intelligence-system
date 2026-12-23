@@ -1,9 +1,5 @@
 # Document Intelligence System
 
-> **You are on step 6 of 7, `06-trust`.** Start with [the guide for this step](docs/steps/06-trust.md). The page below describes the finished system on `main`.
->
-> **What breaks next:** it only runs on a laptop. That is `07-aws`.
-
 **One system design question, from the first sentence to a running system on AWS.**
 
 > "Design a system that reads a company's documents and answers questions about them."

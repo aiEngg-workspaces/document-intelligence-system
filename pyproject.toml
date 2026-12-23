@@ -35,7 +35,7 @@ ollama = ["langchain-ollama"]                     # a real model on your own mac
 docintel = "docintel.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=9", "pytest-xdist", "ruff>=0.17", "reportlab>=5.2"]
+dev = ["pytest>=9", "pytest-xdist", "ruff>=0.17", "reportlab>=5.2", "moto[s3,sqs,ssm]>=5"]
 
 [build-system]
 requires = ["hatchling"]
