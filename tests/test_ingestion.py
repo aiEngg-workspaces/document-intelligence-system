@@ -21,7 +21,15 @@ def test_upload_to_ready(app):
     assert status(app, doc) == "queued"
     assert drain(app) == ["done"]
     found = app.documents.get(HALVERN, doc)
-    assert found["status"] == "ready" and "INV-2098" in found["chunks"][0]["text"]
+    assert found["status"] == "ready" and found["extraction"]["data"]["total"] == 7646.40
+
+
+def test_a_wrong_total_waits_for_a_person(app):
+    doc = add(app, HALVERN, "halvern/invoice-BW-88342.pdf")
+    drain(app)
+    found = app.documents.get(HALVERN, doc)
+    assert found["status"] == "needs_review"
+    assert "5,196.00" in found["extraction"]["issues"][0]["message"]
 
 
 def test_processing_twice_changes_nothing(app):

@@ -23,7 +23,7 @@ def sign_in(client, tenant="halvern", role="reviewer"):
 
 
 def test_everything_needs_a_sign_in(client):
-    for path in ("/api/documents",):
+    for path in ("/api/documents", "/api/reviews"):
         assert client.get(path).status_code == 401
 
 
@@ -46,6 +46,15 @@ def test_another_companys_document_looks_like_it_does_not_exist(client):
     for call in (client.get(f"/api/documents/{mine}", headers=other), client.get(f"/api/documents/{mine}/file", headers=other),
                  client.delete(f"/api/documents/{mine}", headers=other), client.get("/api/documents/not-an-id", headers=other)):
         assert call.status_code == 404
+
+
+def test_a_person_corrects_a_field(client):
+    me = sign_in(client)
+    doc = client.get("/api/reviews", headers=me).json()["documents"][0]
+    assert client.post(f"/api/reviews/{doc['id']}", json={"changes": {"nope": 1}}, headers=me).status_code == 422
+    assert client.post(f"/api/reviews/{doc['id']}", json={"changes": {"total": 5196.0}}, headers=me).status_code == 200
+    after = client.get(f"/api/documents/{doc['id']}", headers=me).json()
+    assert after["status"] == "ready" and after["extraction"]["data"]["total"] == 5196.0 and after["extraction"]["reviewed_by"] == "demo"
 
 
 def test_the_access_code_protects_a_public_link(client, library, monkeypatch):

@@ -7,14 +7,21 @@ import re
 import pypdfium2 as pdfium
 
 from ..config import Settings
-from ..db import Database
+from ..db import Database, as_json
 from ..domain import Status, User
 from ..ports import Job, JobQueue, ObjectStore
 from .parse import picture
+from .schemas import SCHEMAS
 
 
 class NotFound(LookupError):
     pass
+
+
+def in_order(doc_type: str, data: dict) -> dict:
+    """Postgres stores JSON keys in its own order. People expect the order of the form."""
+    schema = SCHEMAS.get(doc_type)
+    return {k: data[k] for k in schema.model_fields if k in data} if schema else data
 
 
 class DocumentService:
@@ -64,18 +71,24 @@ class DocumentService:
 
     def list(self, user: User) -> list[dict]:
         with self.db.tenant(user.tenant_id) as tx:
-            rows = tx.all("select id, name, status, pages, error, created_at, '' as doc_type, '' as supplier, true as current from documents order by name")
+            rows = tx.all("select d.id, d.name, d.status, d.doc_type, d.supplier, d.pages, d.error, true as current, d.created_at, "
+                          "coalesce(jsonb_array_length(e.issues), 0) as issues "
+                          "from documents d left join extractions e on e.document_id = d.id order by d.name")
         return rows
 
     def get(self, user: User, document_id: str) -> dict:
         with self.db.tenant(user.tenant_id) as tx:
-            doc = tx.one("select id, name, status, pages, error, created_at, '' as doc_type from documents "
+            doc = tx.one("select id, name, status, doc_type, supplier, pages, error, created_at from documents "
                          "where id = %(id)s::uuid", id=document_id)
             if doc is None:
                 raise NotFound(document_id)      # another tenant's document looks exactly like one that does not exist
+            found = tx.one("select data, confidence, issues, reviewed_by from extractions where document_id = %(id)s::uuid", id=document_id)
             chunks = tx.all("select ordinal, page, section, text, context from chunks "
                             "where document_id = %(id)s::uuid and chunker = 'smart' order by ordinal", id=document_id)
-        return {**doc, "extraction": None, "chunks": chunks, "links": []}
+        extraction = {k: as_json(v) if k != "reviewed_by" else v for k, v in found.items()} if found else None
+        if extraction:
+            extraction["data"] = in_order(doc["doc_type"], extraction["data"])
+        return {**doc, "extraction": extraction, "chunks": chunks, "links": []}
 
     def file(self, user: User, document_id: str) -> tuple[str, bytes]:
         with self.db.tenant(user.tenant_id) as tx:
@@ -93,7 +106,7 @@ class DocumentService:
             raise NotFound(f"{document_id} page {page}") from e
 
     def delete(self, user: User, document_id: str) -> None:
-        """Remove the file and everything we derived from it: chunks and vectors."""
+        """Remove the file and everything we derived from it: chunks, vectors and fields."""
         with self.db.tenant(user.tenant_id) as tx:
             doc = tx.one("delete from documents where id = %(id)s::uuid returning storage_key", id=document_id)
         if doc is None:

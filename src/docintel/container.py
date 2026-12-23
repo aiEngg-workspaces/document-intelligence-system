@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 
+from .adapters.ocr import TesseractOcr
 from .adapters.queue import PostgresQueue
 from .adapters.storage import LocalStore
 from .config import Settings, get_settings
@@ -15,6 +16,7 @@ from .db import Database, PostgresDatabase
 from .ingestion.pipeline import Pipeline
 from .ingestion.service import DocumentService
 from .ingestion.worker import Worker
+from .models.gateway import LLM, Gateway
 from .ports import Embedder, JobQueue, ObjectStore
 
 
@@ -28,21 +30,37 @@ class App:
     worker: Worker
 
 
+def make_llm(name: str) -> LLM:
+    if name == "offline":
+        from .models.offline import OfflineLLM
+        return OfflineLLM()
+    from .models.langchain_llm import LangChainLLM
+    return LangChainLLM(name)
+
+
 def make_embedder(s: Settings) -> Embedder:
     if s.embedder == "hash":
         from .adapters.embeddings import HashEmbedder
         return HashEmbedder(s.embed_dim)
+    if s.embedder == "openai":
+        from .adapters.embeddings import OpenAIEmbedder
+        return OpenAIEmbedder(s.embed_dim)
     from .adapters.embeddings import FastEmbedder
     return FastEmbedder()
 
 
 def build(settings: Settings) -> App:
     db = PostgresDatabase(settings.database_url)
-    store, queue = LocalStore(settings.data_dir / "uploads", settings.auth_secret), PostgresQueue(db)
+    store, queue, ocr = LocalStore(settings.data_dir / "uploads", settings.auth_secret), PostgresQueue(db), TesseractOcr()
+    llm = Gateway(
+        main=make_llm(settings.model),
+        small=make_llm(settings.small_model) if settings.small_model else None,
+        fallback=make_llm(settings.fallback_model) if settings.fallback_model else None,
+    )
     embedder = make_embedder(settings)
     if embedder.dim != settings.embed_dim:
         raise ValueError(f"EMBED_DIM is {settings.embed_dim} but {embedder.name} makes {embedder.dim} numbers")
-    pipeline = Pipeline(db, store, embedder, settings)
+    pipeline = Pipeline(db, store, ocr, llm, embedder, settings)
     return App(
         settings=settings, db=db, store=store, queue=queue,
         documents=DocumentService(db, store, queue, settings),

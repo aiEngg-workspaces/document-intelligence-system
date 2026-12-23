@@ -1,6 +1,6 @@
 """Stage 1, parse: turn a PDF into clean text, page by page.
 
-We read the text layer of the PDF. A scanned page has none; step 3 deals with that.
+Text layer first, because it is exact and free. OCR only for pages that have no text.
 We keep three things that plain text extraction throws away, because retrieval needs them later:
 page numbers (for citations), headings (for sections) and tables (as Markdown rows).
 """
@@ -17,7 +17,9 @@ import pdfplumber
 import pypdfium2 as pdfium
 
 from ..domain import Page
+from ..ports import Ocr
 
+MIN_TEXT = 40            # fewer characters than this means the page is a picture
 PDFIUM = threading.Lock()   # the PDF renderer is not thread-safe, so one page is drawn at a time
 FOOTER_AT = 0.94         # ignore the bottom 6% of the page: page numbers and "Confidential"
 
@@ -98,7 +100,7 @@ def picture(data: bytes, index: int, dpi: int = 200) -> bytes:
     return buf.getvalue()
 
 
-def parse_pdf(data: bytes, max_pages: int, on_page: Callable[[int], None] = lambda n: None) -> list[Page]:
+def parse_pdf(data: bytes, ocr: Ocr, max_pages: int, on_page: Callable[[int], None] = lambda n: None) -> list[Page]:
     if not data.startswith(b"%PDF-"):
         raise UnreadableDocument("This is not a PDF file")
     try:
@@ -111,8 +113,11 @@ def parse_pdf(data: bytes, max_pages: int, on_page: Callable[[int], None] = lamb
         pages, body = [], _body_size(pdf)
         for i, page in enumerate(pdf.pages):
             text, warnings = _read_text_page(page, body)
-            pages.append(Page(number=i + 1, text=text, warnings=warnings))
+            method = "text"
+            if len(text) < MIN_TEXT and page.images:
+                text, method = ocr.read(picture(data, i)), "ocr"
+            pages.append(Page(number=i + 1, text=text, method=method, warnings=warnings))
             on_page(i + 1)
     if not any(p.text.strip() for p in pages):
-        raise UnreadableDocument("No text on any page. Is this a scan?")
+        raise UnreadableDocument("No readable text on any page")
     return pages

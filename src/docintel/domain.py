@@ -22,7 +22,7 @@ class Status(StrEnum):
 NEXT: dict[Status, set[Status]] = {
     Status.UPLOADING: {Status.QUEUED},
     Status.QUEUED: {Status.PARSING, Status.FAILED},
-    Status.PARSING: {Status.UNDERSTANDING, Status.INDEXING, Status.QUEUED, Status.FAILED},   # "understanding" arrives in step 3
+    Status.PARSING: {Status.UNDERSTANDING, Status.QUEUED, Status.FAILED},
     Status.UNDERSTANDING: {Status.INDEXING, Status.QUEUED, Status.FAILED},
     Status.INDEXING: {Status.READY, Status.NEEDS_REVIEW, Status.QUEUED, Status.FAILED},
     Status.READY: {Status.QUEUED, Status.PARSING},                      # re-index

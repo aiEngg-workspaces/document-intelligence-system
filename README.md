@@ -1,8 +1,8 @@
 # Document Intelligence System
 
-> **You are on step 2 of 7, `02-ingestion-pipeline`.** Start with [the guide for this step](docs/steps/02-ingestion-pipeline.md). The page below describes the finished system on `main`.
+> **You are on step 3 of 7, `03-document-intelligence`.** Start with [the guide for this step](docs/steps/03-document-intelligence.md). The page below describes the finished system on `main`.
 >
-> **What breaks next:** a scan has no text and nobody notices a wrong total. That is `03-document-intelligence`.
+> **What breaks next:** nothing can be asked yet. That is `04-advanced-rag`.
 
 **One system design question, from the first sentence to a running system on AWS.**
 

@@ -40,6 +40,10 @@ class JobQueue(Protocol):
     def retry(self, job: Job, delay_seconds: int) -> None: ...
 
 
+class Ocr(Protocol):
+    def read(self, png: bytes) -> str: ...
+
+
 class Embedder(Protocol):
     name: str
     dim: int

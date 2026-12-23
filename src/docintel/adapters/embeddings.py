@@ -7,6 +7,9 @@ import logging
 import math
 import re
 
+from ..models.prices import cost_usd
+from ..platform.tracing import add_usage
+
 logging.getLogger("huggingface_hub").setLevel(logging.ERROR)      # the models are public; no account is needed
 
 
@@ -48,3 +51,20 @@ class FastEmbedder:
 
     def query(self, text: str) -> list[float]:
         return next(iter(self.model.query_embed(text))).tolist()
+
+
+class OpenAIEmbedder:
+    name = "openai:text-embedding-3-small"
+
+    def __init__(self, dim: int):
+        from openai import OpenAI
+
+        self.client, self.dim = OpenAI(), dim
+
+    def documents(self, texts: list[str]) -> list[list[float]]:
+        out = self.client.embeddings.create(model="text-embedding-3-small", input=texts, dimensions=self.dim)
+        add_usage(out.usage.total_tokens, 0, cost_usd("text-embedding-3-small", out.usage.total_tokens, 0))
+        return [d.embedding for d in out.data]
+
+    def query(self, text: str) -> list[float]:
+        return self.documents([text])[0]

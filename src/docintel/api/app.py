@@ -17,11 +17,11 @@ from ..container import get_app
 from ..domain import User
 from ..ingestion.service import NotFound
 from ..platform.guard import make_token
-from . import documents
+from . import documents, review
 from .deps import Wired
 
 STATIC = Path(__file__).parent.parent / "static"
-PAGES = ["Library"]          # the tabs this version of the app has
+PAGES = ["Library", "Review"]          # the tabs this version of the app has
 TENANTS = {"halvern": "Halvern Robotics", "osterly": "Osterly Foods"}
 
 
@@ -33,7 +33,8 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Document Intelligence System", lifespan=lifespan)
-app.include_router(documents.router)
+for module in (documents, review):
+    app.include_router(module.router)
 
 
 class SignIn(BaseModel):
