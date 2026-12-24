@@ -69,12 +69,12 @@ This is naive RAG, and it is branch `01`. It really does work: on our 15 sample 
 
 | What breaks | What we add | Branch |
 |---|---|---|
-| Someone uploads 500 files and the page times out | Storage, a queue, workers | `02-ingestion-pipeline` |
-| A scan has no text. An invoice's total is wrong and nobody notices | OCR, extraction, rules, human review | `03-document-intelligence` |
-| It answers with the wrong supplier's terms | Hybrid search, re-ranking, context, links | `04-advanced-rag` |
-| "How much did we spend?" is not written on any page | SQL, tools, an agent, approval | `05-agents` |
-| Nobody can say whether it is right, or safe | A golden set, traces, isolation, budgets | `06-trust` |
-| It runs on a laptop | AWS, with almost no cost while idle | `07-aws` |
+| Someone uploads 500 files and the page times out | Storage, a queue, workers | `02-documents` |
+| A scan has no text, a chart is skipped in silence, and nobody notices a wrong total | OCR, a reader that can see, extraction, rules, human review | `02-documents` |
+| It answers with the wrong supplier's terms | Hybrid search, re-ranking, context, links | `03-search` |
+| "How much did we spend?" is not written on any page | SQL, tools, an agent, approval | `04-agents` |
+| Nobody can say whether it is right, or safe | A golden set, traces in Langfuse, isolation, budgets | `04-agents` |
+| It runs on a laptop | One piece moves to AWS in every step, and the program itself in the last one | `05-cloud` |
 
 ## 4. The full design
 
