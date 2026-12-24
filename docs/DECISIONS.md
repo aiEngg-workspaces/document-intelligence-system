@@ -68,7 +68,7 @@ Nine choices that shaped the system. Each one says what we picked, what we gave 
 
 ## 8. A picture becomes text when the document arrives
 
-**Picked:** find pictures inside a page, have only the picture read by a model that can see or by LlamaParse, and store the answer as a section of that page.
+**Picked:** find pictures inside a page, have only the picture read by a model that can see or by LlamaParse, and store the answer in the place where the picture stands.
 **Instead of:** embeddings of page images, or showing pictures to the model at question time.
 **Because:** after that, everything else works without a change: search, sources, the check that every number stands in a source. It costs once for each picture, not once for each question. And if nobody can read a picture, a person is told.
 **We give up:** what a picture shows and no reader wrote down, such as colours or a trend that nobody described. And charts drawn with lines are not found.

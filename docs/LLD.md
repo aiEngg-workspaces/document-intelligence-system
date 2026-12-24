@@ -137,9 +137,9 @@ Tools belong to one user when they are created, so the model has no parameter fo
 | Rules and parsing | Real PDFs, no database | 25 |
 | Pipeline and search | Real Postgres: retries, repeats, isolation, dangerous SQL | 80 |
 | Through the web app | Upload, ask, review, approve, wrong company | 9 |
-| Charts and photos | Found, cut out, read, and reported when nobody could read them. The real LlamaParse client against a pretend server | 9 |
-| AWS adapters | S3, SQS, secrets and the Lambda worker against a simulated AWS. Bedrock and Textract have no tests | 6 |
-| Langfuse | What would be sent, and what must never be sent. Nothing leaves the test | 6 |
+| Charts and photos | Found, cut out, read, and reported when nobody could read them. The real LlamaParse client against a pretend server | 10 |
+| AWS adapters | S3, SQS, secrets and the Lambda worker against a simulated AWS. Bedrock and Textract have no tests | 8 |
+| Langfuse | What would be sent, and what must never be sent. Nothing leaves the test | 7 |
 | Quality | 39 questions with known answers. Search, fields and isolation are checked on every push, for free. Answers are scored by hand-started runs, because they cost money | `docintel eval --gate` |
 
 No test calls a paid model. An offline stand-in returns the same shapes, so the tests are free and always give the same result.

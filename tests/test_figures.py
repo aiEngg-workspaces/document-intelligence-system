@@ -61,6 +61,11 @@ def test_a_person_sees_the_report_until_somebody_can_read_the_chart(app):
     assert chart["section"] == "1. Deliveries on time" and "The chart shows" in chart["text"]          # whoever finds the text finds the numbers
 
 
+def test_the_offline_model_admits_that_it_cannot_see(app):
+    page = parse_pdf(REPORT.read_bytes(), Reader(""), 10, figures=ModelReader(app.worker.pipeline.llm))[0]
+    assert page.warnings == ["picture_not_read"] and page.method == "text"
+
+
 def test_the_model_gets_the_picture(app):
     calls = []
 
