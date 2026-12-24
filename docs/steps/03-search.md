@@ -54,7 +54,7 @@ On the Ask page, pick **naive**, hold Shift and also pick **advanced**. Then ask
 - Will the company pay my speeding ticket?
 - What is the salary of the chief executive? (It should say that it does not know.)
 
-**A chart and a contract.** Upload `data/samples/extra/service-report-calder-q3-2026.pdf` with `FIGURES=model` (see [step 2](02-documents.md#part-two-reading-them)) and ask: *Did Calder Freight keep the agreed on-time rate in every month of the third quarter of 2026? If not, what are we entitled to?* The numbers are in a chart. The promise is in section 7 of a contract. Naive finds nothing. Advanced finds both: 94.2% in September, below the agreed 97%, so a credit of 5% of that month's fees.
+**A chart and a contract.** Upload `data/samples/extra/service-report-calder-q3-2026.pdf` with `FIGURES=model` (see [step 2](02-documents.md#part-two-reading-them)) and ask: *Did Calder Freight keep the agreed on-time rate in every month of the third quarter of 2026? If not, what are we entitled to?* The numbers are in a chart. The promise is in section 7 of a contract. Naive never finds it (0 of 12 tries). Advanced finds both, every time (20 of 20): 94.2% in September, below the agreed 97%, so a credit of 5% of that month's fees.
 
 The search did not change for this. The chart became text when the document arrived, and since then it is a page like any other.
 
