@@ -84,7 +84,7 @@ Restart the app, ask *Dispute invoice INV-2098 if it is overcharged.*, and open 
 1. **Without a key, nothing is sent.** Tests and learners need no account.
 2. **It runs in the background,** so a slow Langfuse never makes an answer slow.
 3. **The text of documents never leaves.** Names, times, tokens, cost, what a tool was asked, the question and the answer do, after e-mail addresses, phone and account numbers are taken out.
-4. **Every number belongs to a trace.** `grounded` for each answer, `correct` for each test question. Filter on `correct = 0` and read why.
+4. **Every number belongs to a trace.** `grounded` for each answer, `correct` for each test question. On the page *Scores*, `name:correct value:<0.5` shows only the wrong ones. In our run of 39 questions the advanced search had two, and both were sums. That is why the agent exists.
 
 ## Move it to the cloud: the eyes
 
