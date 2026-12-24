@@ -47,7 +47,7 @@ Is the right page among the first five? Search only, no language model, so anyon
 | Naive | 75% (first place 50%) | 55% (first place 34%) | 30% (first place 4%) |
 | Hybrid | 100% (first place 88%) | 70% (first place 59%) | 83% (first place 13%) |
 | Hybrid + re-ranking | 100% (first place 88%) | 91% (first place 64%) | 91% (first place 70%) |
-| Advanced (contextual + parent) | 100% (first place 88%) | 98% (first place 64%) | 91% (first place 70%) |
+| Advanced (filters + linked amendments) | 100% (first place 88%) | 98% (first place 64%) | 91% (first place 70%) |
 
 Three things to notice:
 
