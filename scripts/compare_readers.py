@@ -49,7 +49,8 @@ def readers() -> dict:
 
 
 def same_line(text: str, parts: tuple) -> bool:
-    return any(all(re.search(re.escape(p), line, re.I) for p in parts) for line in text.splitlines())
+    rows = re.split(r"\n|</tr>", text)                      # a line of text, a row of Markdown, or a row of HTML
+    return any(all(re.search(re.escape(p), row, re.I) for p in parts) for row in rows)
 
 
 rows = []
