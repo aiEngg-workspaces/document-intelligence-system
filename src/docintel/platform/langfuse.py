@@ -24,6 +24,8 @@ KINDS = {"model": "generation", "embed": "embedding", "search": "retriever", "re
 
 
 def _without_personal_data(*, data, **_):
+    if isinstance(data, dict):
+        return {k: _without_personal_data(data=v) for k, v in data.items()}
     return redact(data) if isinstance(data, str) else data
 
 

@@ -49,6 +49,13 @@ def test_personal_data_and_document_text_stay_here(library, sent):
     assert page not in everything
 
 
+def test_what_a_tool_was_asked_is_cleaned_too(sent):
+    with tracing.trace("ask"), tracing.span("tool:search_documents", query="mail from ana@halvern.example"):
+        pass
+    step = next(s for s in sent() if s.name.startswith("tool:"))
+    assert kind(step) == "tool" and "halvern.example" not in json.dumps(dict(step.attributes)) and "[email]" in json.dumps(dict(step.attributes))
+
+
 def test_an_error_is_marked_and_still_raised(sent):
     with pytest.raises(TimeoutError), tracing.trace("ask"), tracing.span("model:answer", model="m"):
         raise TimeoutError("slow")
