@@ -19,6 +19,7 @@ from ..config import ROOT
 from ..db import as_json
 from ..domain import User
 from ..models.prices import price_of
+from ..platform.tracing import score as score_trace
 from ..platform.tracing import trace
 from ..retrieval.strategies import retrieve
 from .metrics import contains, correct, field_accuracy, recall, reciprocal_rank
@@ -40,12 +41,15 @@ def score_strategy(app, strategy: str, cases: list[dict]) -> dict:
         if strategy == "auto":
             result = app.assistant.ask(user, case["question"], use_cache=False)
         else:                                                 # the same two steps as a lookup, but we keep the search results
-            with trace("eval") as t:
+            with trace("eval", user="eval", company=case["tenant"], strategy=strategy) as t:
                 hits = retrieve(app.retriever, strategy, user.tenant_id, case["question"])
                 result = answer(app.assistant.llm, case["question"], hits)
-            result = result.model_copy(update={"cost_usd": t.cost_usd, "latency_ms": t.ms})
+                t.question, t.answer = case["question"], result.text
+            result = result.model_copy(update={"trace_id": t.id, "cost_usd": t.cost_usd, "latency_ms": t.ms})
+        right = correct(result, case)
+        score_trace(result.trace_id, "correct", float(right), case["id"])                       # in Langfuse: filter on 0 and read why
         return {
-            "id": case["id"], "kind": case["kind"], "question": case["question"], "answer": result.text, "correct": correct(result, case),
+            "id": case["id"], "kind": case["kind"], "question": case["question"], "answer": result.text, "correct": right,
             "leak": any(contains(result.text, bad) for bad in case["never"]), "abstain_case": case["abstain"], "grounded": result.grounded,
             "recall": recall(hits, case["docs"]) if hits else None, "rr": reciprocal_rank(hits, case["docs"]) if hits else None,
             "ms": result.latency_ms, "cost": result.cost_usd, "route": result.route,

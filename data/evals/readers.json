@@ -1,0 +1,42 @@
+[
+ {
+  "case": "A photo of an invoice",
+  "reader": "Tesseract (free, local)",
+  "values": "4/4",
+  "in_the_right_place": "4/4",
+  "seconds": 0.5,
+  "cost_usd": 0.0,
+  "credits": 0,
+  "text": "From: Tessaly Cloud\n\nBill to: Halvern Robotics\n\nInvoice number: TSL-0447\n\nPurchase order: PO-5590\n\nInvoice date: 2026-11-15\n\nDue date: 2026-11-30\n\nDescription Qty Unit price Amount\nPlatform hosting, November 1 $6,250.00 $6,250.00\nAdditional storage (TB) 12 $38.00 $456.00\nPriority support 1 $900.00 $900.00\nTotal due (USD) $7,606.00\nPlease quote the invoice number with your payment.\n\nConfidential Page 1"
+ },
+ {
+  "case": "A photo of an invoice",
+  "reader": "gpt-6-luna (a model that can see)",
+  "values": "4/4",
+  "in_the_right_place": "4/4",
+  "seconds": 5.0,
+  "cost_usd": 0.00061,
+  "credits": 0,
+  "text": "An invoice from Tessaly Cloud to Halvérn Robotics.\n\n| Field | Value | Unit |\n|---|---|---|\n| Invoice number | TSL-0447 | — |\n| Purchase order | PO-5590 | — |\n| Invoice date | 2026-11-15 | — |\n| Due date | 2026-11-30 | — |\n| Platform hosting, November — quantity | 1 | — |\n| Platform hosting, November — unit price | $6,250.00 | USD |\n| Platform hosting, November — amount | $6,250.00 | USD |\n| Additional storage (TB) — quantity | 12 | TB |\n| Additional storage (TB) — unit price | $38.00 | USD per TB |\n| Additional storage (TB) — amount | $456.00 | USD |\n| Priority support — quantity | 1 | — |\n| Priority support — unit price | $900.00 | USD |\n| Priority support — amount | $900.00 | USD |\n| Total due | $7,606.00 | USD |\n| Page | 1 | — |"
+ },
+ {
+  "case": "A chart",
+  "reader": "Tesseract (free, local)",
+  "values": "3/3",
+  "in_the_right_place": "0/3",
+  "seconds": 0.2,
+  "cost_usd": 0.0,
+  "credits": 0,
+  "text": "Deliveries on time, Calder Freight for Halvern Robotics\n100%\n98.1%\n98% 97.6%\n96%\n94.2%\n\n94%\n92%\n90%\n\nJuly 2026 August 2026 September 2026"
+ },
+ {
+  "case": "A chart",
+  "reader": "gpt-6-luna (a model that can see)",
+  "values": "3/3",
+  "in_the_right_place": "3/3",
+  "seconds": 1.8,
+  "cost_usd": 0.00015,
+  "credits": 0,
+  "text": "A bar chart titled “Deliveries on time, Calder Freight for Halvern Robotics,” showing on-time delivery rates by month.\n\n| Month | On-time deliveries |\n|---|---:|\n| July 2026 | 98.1% |\n| August 2026 | 97.6% |\n| September 2026 | 94.2% |"
+ }
+]

@@ -22,7 +22,7 @@ class Fake:
     def __init__(self, name, fail=0, tokens=("Hello",)):
         self.name, self.fail, self.tokens, self.calls = name, fail, tokens, 0
 
-    def text(self, task, system, user, max_tokens):
+    def text(self, task, system, user, max_tokens, image=None):
         self.calls += 1
         if self.calls <= self.fail:
             raise TimeoutError("busy")

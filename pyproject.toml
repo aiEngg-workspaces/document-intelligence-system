@@ -28,6 +28,8 @@ dependencies = [
 local = ["fastembed>=0.10"]                       # free embeddings and re-ranking on your laptop
 aws = ["boto3[crt]>=1.45", "langchain-aws>=1.10", "awslambdaric"]      # Bedrock, S3, SQS, Textract, Lambda
 openai = ["langchain-openai"]
+langfuse = ["langfuse>=5.3"]                      # traces and scores in Langfuse, which is open source
+llamaparse = ["llama-cloud>=2.21"]               # reads charts, photos and hard tables. 10,000 free credits a month
 anthropic = ["langchain-anthropic"]
 ollama = ["langchain-ollama"]                     # a real model on your own machine, no key
 
@@ -35,7 +37,7 @@ ollama = ["langchain-ollama"]                     # a real model on your own mac
 docintel = "docintel.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=9", "pytest-xdist", "ruff>=0.17", "reportlab>=5.2"]
+dev = ["pytest>=9", "pytest-xdist", "ruff>=0.17", "reportlab>=5.2", "moto[s3,sqs,ssm]>=5"]
 
 [build-system]
 requires = ["hatchling"]

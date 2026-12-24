@@ -17,7 +17,7 @@ from .domain import Answer, User
 from .models.gateway import Gateway
 from .platform.cache import AnswerCache
 from .platform.redact import redact
-from .platform.tracing import Trace, trace
+from .platform.tracing import Trace, score, trace
 from .retrieval.strategies import Retriever, retrieve
 
 
@@ -32,7 +32,7 @@ class Assistant:
             on_token: Callable[[str], None] = _nothing, on_step: Callable[[dict], None] = _nothing) -> Answer:
         """strategy "auto" lets the router choose. Any other name runs that one, which is how we compare them."""
         question = check_question(question)
-        with trace("ask") as t:
+        with trace("ask", user=user.id, company=user.tenant_id, strategy=strategy) as t:
             embedding = self.retriever.embedder.query(question)
             result = self.cache.get(user.tenant_id, strategy, question, embedding) if use_cache else None
             if result:
@@ -41,8 +41,10 @@ class Assistant:
                 result = self._answer(user, question, strategy, on_token, on_step)
                 if use_cache:
                     self.cache.put(user.tenant_id, strategy, question, embedding, result)
+            t.question, t.answer = question, result.text
             result = result.model_copy(update={"trace_id": t.id, "cost_usd": round(t.cost_usd, 6), "latency_ms": t.ms})
         self._save_trace(user, question, t)
+        score(t.id, "grounded", float(result.grounded), "; ".join(result.warnings))      # no quality number without its trace
         return result
 
     def _answer(self, user: User, question: str, strategy: str, on_token, on_step) -> Answer:
