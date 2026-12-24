@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     max_pages: int = 100
     max_attempts: int = 3
     review_below: float = 0.8       # a required field under this confidence goes to a person
-    llamaparse_tier: str = "agentic"  # cost_effective: 3 credits a page | agentic: 10 | agentic_plus: 25
+    llamaparse_tier: str = "cost_effective"  # 3 credits a page | agentic: 10 | agentic_plus: 25
 
     # --- protection ---
     auth_secret: str = "change-me-in-production"
