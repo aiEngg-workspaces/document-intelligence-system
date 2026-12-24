@@ -113,7 +113,7 @@ erDiagram
 [`PostgresQueue.receive`](../src/docintel/adapters/queue.py): `for update skip locked` lets many workers take jobs without waiting for each other. Attempts are counted when a job is *taken*, so a file that crashes the worker still runs out of attempts.
 
 ### Confidence from evidence
-[`understand.confidence`](../src/docintel/ingestion/understand.py): 1.0 if the value is printed in the document, 0.9 if the page came from OCR, 0.3 if we cannot find it. A date the model wrote as `2026-07-01` also matches "1 July 2026".
+[`understand.confidence`](../src/docintel/ingestion/understand.py): 1.0 if the value is printed in the document, 0.9 if it was read from a picture, 0.3 if we cannot find it. A date the model wrote as `2026-07-01` also matches "1 July 2026".
 
 ### SQL from a model
 [`agents/sql.check_sql`](../src/docintel/agents/sql.py): parse the query into a tree and allow only one `SELECT`, four tables and known functions. Then run it as a role that can only read, with a three-second limit. A list of forbidden words would miss `set_config`. A list of allowed things does not.
@@ -137,7 +137,9 @@ Tools belong to one user when they are created, so the model has no parameter fo
 | Rules and parsing | Real PDFs, no database | 25 |
 | Pipeline and search | Real Postgres: retries, repeats, isolation, dangerous SQL | 80 |
 | Through the web app | Upload, ask, review, approve, wrong company | 9 |
-| AWS adapters | S3, SQS, secrets and the Lambda worker against a simulated AWS. Bedrock and Textract have no tests | 5 |
+| Charts and photos | Found, cut out, read, and reported when nobody could read them. The real LlamaParse client against a pretend server | 9 |
+| AWS adapters | S3, SQS, secrets and the Lambda worker against a simulated AWS. Bedrock and Textract have no tests | 6 |
+| Langfuse | What would be sent, and what must never be sent. Nothing leaves the test | 6 |
 | Quality | 39 questions with known answers. Search, fields and isolation are checked on every push, for free. Answers are scored by hand-started runs, because they cost money | `docintel eval --gate` |
 
 No test calls a paid model. An offline stand-in returns the same shapes, so the tests are free and always give the same result.

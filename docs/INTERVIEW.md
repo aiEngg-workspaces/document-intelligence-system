@@ -30,6 +30,20 @@ Interview-prep sites also list it for OpenAI, Atlassian and Scale AI, but we cou
 
 Their numbers are their own. The shape is what matters: stages, rules, people and measurement appear in all of them.
 
+## Questions for each step
+
+Every step guide ends with the questions that belong to it, with answers you can say aloud:
+
+| Step | You will be asked |
+|---|---|
+| [01 · Naive RAG](steps/01-naive-rag.md#in-the-interview) | What is RAG? When is it enough? Why pieces? |
+| [02 · Documents](steps/02-documents.md#in-the-interview) | Why a queue? What if a worker dies? Charts and photos? How do you know a value is right? |
+| [03 · Search](steps/03-search.md#in-the-interview) | Chunk size? Why hybrid? pgvector or a vector database? Isolation? |
+| [04 · Agents](steps/04-agents.md#in-the-interview) | Workflow or agent? A model that writes SQL? How do you monitor it? |
+| [05 · Cloud](steps/05-cloud.md#in-the-interview) | How do you move to the cloud? Lambda or containers? What does it cost? |
+
+**A good answer has three parts:** what I do, why, and what I give up. The third one is what most candidates forget.
+
 ## The follow-up questions
 
 Try to answer before you open one.
