@@ -135,7 +135,7 @@ Tools belong to one user when they are created, so the model has no parameter fo
 | Level | What | How many |
 |---|---|---|
 | Rules and parsing | Real PDFs, no database | 25 |
-| Pipeline and search | Real Postgres: retries, repeats, isolation, dangerous SQL | 80 |
+| Pipeline and search | Real Postgres: retries, repeats, isolation, dangerous SQL, private data | 85 |
 | Through the web app | Upload, ask, review, approve, wrong company | 9 |
 | Charts and photos | Found, cut out, read, and reported when nobody could read them. The real LlamaParse client against a pretend server | 10 |
 | AWS adapters | S3, SQS, secrets and the Lambda worker against a simulated AWS. Bedrock and Textract have no tests | 8 |
