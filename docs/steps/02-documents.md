@@ -47,8 +47,10 @@ What we do in `ingestion/parse.py`:
 
 1. Find pictures between 8% and 90% of the page. Smaller is a logo. Larger is a scan.
 2. Cut out **only the picture** and send that. The rest of the page never leaves.
-3. Put the answer back into the page, as its own section, so it can be found and cited like any other text.
+3. Put the answer back **where the picture stands**, inside its section, so it can be found and cited like any other text.
 4. **If nobody could read it, say so.** The document goes to a person with "A picture on page 1 was not read". A slow reader must never lose the text of the page.
+
+**We got point 3 wrong at first.** The chart was a section of its own, called "Figure on page 1". The question about the on-time rate then found the paragraph that *mentions* the chart, and not the chart: 0 right answers of 6. Now the table stands under the sentence that introduces it, and whoever finds the sentence finds the numbers: 20 of 20. One line of design, no new model.
 
 **Who reads best?** We measured it, `scripts/compare_readers.py`:
 
