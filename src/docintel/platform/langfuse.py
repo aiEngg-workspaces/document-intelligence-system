@@ -68,3 +68,5 @@ class LangfuseFollower:
     def score(self, trace_id: str, name: str, value: float, comment: str = "") -> None:
         """A number on a trace: was the answer right, was every number in a source. This is how traces become quality."""
         self.client.create_score(trace_id=Langfuse.create_trace_id(seed=trace_id), name=name, value=value, comment=comment or None)
+        if self.on_lambda:
+            self.client.flush()
