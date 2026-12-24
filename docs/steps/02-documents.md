@@ -39,7 +39,7 @@ A PDF is not text. It is a list of letters with positions, and sometimes it is o
 |---|---|---|
 | Has real text | The text inside the file. Headings and tables are rebuilt from positions | free, exact |
 | Is a photo | OCR: from picture to letters. Tesseract on the laptop | free, small mistakes |
-| Has text **and a chart** | A reader that can see: LlamaParse, or your language model | 10 credits, or about $0.0002 |
+| Has text **and a chart** | A reader that can see: LlamaParse, or your language model | 3 credits, or about $0.0002 |
 
 **The third row is the dangerous one,** because nothing looks wrong. Open `data/samples/extra/service-report-calder-q3-2026.pdf`. The text says "the chart shows the share of deliveries that arrived on time". The numbers are only in the picture. A normal pipeline stores the sentence, drops the picture, and tells nobody.
 
@@ -57,12 +57,13 @@ What we do in `ingestion/parse.py`:
 | | A photo of an invoice | A chart |
 |---|---|---|
 | Tesseract (free) | 4 of 4 values, each on the right line, 0.5 s | 3 of 3 values, **none next to its month** |
-| A model that can see (`gpt-6-luna`) | 4 of 4, 5.0 s, $0.0006 | 3 of 3, each next to its month, 1.8 s, $0.0002 |
-| LlamaParse, agentic | run it with your free key | run it with your free key |
+| A model that can see (`gpt-6-luna`) | 4 of 4, 4.8 s, $0.0006 | 3 of 3, each next to its month, 1.7 s, $0.0002 |
+| LlamaParse, cheap level (`cost_effective`) | 4 of 4, 4.2 s, 3 credits | 3 of 3, each next to its month, 2.6 s, 3 credits |
+| LlamaParse, `agentic` | 4 of 4, 5.5 s, 10 credits | 3 of 3, each next to its month, 3.2 s, 10 credits |
 
-So the expensive reader is not better everywhere. For our plain photo, free OCR was enough. For a chart, OCR gives you a bag of numbers, and "94.2%" without "September" is not an answer.
+Two lessons. **The expensive reader is not better everywhere.** For our plain photo, free OCR was enough. For a chart, OCR gives you a bag of numbers, and "94.2%" without "September" is not an answer. **And the cheap level of LlamaParse was as good as the expensive one here,** so start with the cheap one. (Two pictures are a small test. Repeat it with your own documents.)
 
-**LlamaParse** is the document parser of LlamaIndex. Every account gets 10,000 free credits a month, and the "agentic" tier takes 10 credits a page: 1,000 pages. Set it up:
+**LlamaParse** is the document parser of LlamaIndex. Every account gets 10,000 free credits a month. The cheap level takes 3 credits a page, so that is about 3,300 pages. Set it up:
 
 ```bash
 echo 'FIGURES=llamaparse' >> .env      # and LLAMA_CLOUD_API_KEY=... from https://cloud.llamaindex.ai
