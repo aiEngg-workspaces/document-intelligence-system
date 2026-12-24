@@ -23,13 +23,13 @@ How do you join two lists with different scores? You do not compare the scores. 
 
 **3. "The right page is there, but in place 14." → a second look.** The first search is a recruiter who reads 10,000 CVs in a minute. The *re-ranker* is the manager who reads twenty of them carefully, together with the question. It is slower and better, so it only sees the best twenty.
 
-**4. "But that price changed in July." → links.** An amendment changes a contract. When the contract is found, its amendment always travels with it. No search can do this alone, because the amendment does not have to look like the question.
+**4. "But that price changed in July." → links.** An amendment changes a contract. When the contract is found, the advanced search brings the closest parts of its amendment, too. No search can do this alone, because the amendment does not have to look like the question.
 
-**5. "Where does it say that?" → sources, checked by code.** The model writes `[2]`. Code checks that source 2 exists and that every number in the answer stands in a source. If the answer is not in the sources, the only allowed reply is "I could not find this in your documents."
+**5. "Where does it say that?" → sources, checked by code.** The model writes `[2]`. Code checks that source 2 exists, and warns when a number in the answer (from 10 up) stands in no source. If the answer is not in the sources, the only allowed reply is "I could not find this in your documents."
 
 ## What it is worth
 
-Is the right page among the first five? The code stays the same and only the number of look-alike documents grows.
+Is the right page among the first five? The code stays the same. From the first to the second column the library grows, with more questions. The third column is other documents and other questions.
 
 | Strategy | 4 contracts | 44 contracts and 246 invoices | Real contracts |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Is the right page among the first five? The code stays the same and only the num
 | Hybrid + second look | 100% | 91% | 91% |
 | Advanced (filters + linked amendments) | 100% | 98% | 91% |
 
-**Naive looks fine in a demo and falls apart when the library fills up.** And we got it wrong once: our "advanced" search was worse than the simple one, because it filtered by supplier, and a few suppliers had been read wrongly. The filter hid those contracts. Now a filter may add candidates and never remove any.
+**Naive looks fine in a demo and falls apart when the library fills up.** And we got it wrong once: our "advanced" search was worse than plain re-ranking, because it filtered by supplier, and a few suppliers had been read wrongly. The filter hid those contracts. Now the supplier filter only adds candidates. Policies that were replaced are still left out, on purpose.
 
 All eight strategies, with a lesson for each: [RAG-TYPES.md](../RAG-TYPES.md).
 
@@ -61,8 +61,10 @@ The search did not change for this. The chart became text when the document arri
 Now make it hard:
 
 ```bash
-uv run python scripts/make_library.py && uv run docintel load library && uv run python scripts/scale_test.py
+uv run python scripts/make_library.py && uv run docintel load library
 ```
+
+The script that measured the table, `scripts/scale_test.py`, comes with branch `04-agents`.
 
 ## Move it to the cloud: the database
 
@@ -82,6 +84,14 @@ flowchart LR
 
 Aurora is Postgres, so not one query changes. Only the address and the way we sign in.
 
+**One decision first: who makes the vectors?** Vectors from two models cannot be compared, and the column has a fixed width. Your laptop used a free local model with 384 numbers. The small image of step 5 does not contain that model. So choose now what you will keep, and use the same one when you deploy:
+
+```bash
+printf 'EMBEDDER=openai\nEMBED_DIM=512\n' >> .env
+```
+
+You can also stay with the free one for now. Then you delete the database before step 5 and load the documents again.
+
 ```bash
 infra/database.sh create && infra/database.sh settings >> .env
 ```
@@ -91,7 +101,8 @@ uv run docintel migrate && uv run docintel load
 ```
 
 - **No password.** The program asks AWS for a token that lives 15 minutes. There is nothing to store, so there is nothing to leak.
-- **It sleeps.** After five quiet minutes it costs nothing but storage. The price: the first question after a pause waits about 20 seconds. We measured 21.9 in one try.
+- **It sleeps.** After five quiet minutes it costs nothing but storage. (An open Library page asks every 1.5 seconds and keeps it awake. So does the queue, if you left it in Postgres.) The price: the first question after a pause waits about 20 seconds. We measured 21.9 in one try.
+- **It starts empty.** You load the documents again. What people corrected before stays in the old database, so do this step early.
 - **Why not on the first day?** Because on a laptop you can break it, drop it and fill it again in a minute. Move the database when a second person needs the data.
 - **Remove it:** `infra/database.sh delete`
 
@@ -99,12 +110,12 @@ uv run docintel migrate && uv run docintel load
 
 <details><summary><b>How do you choose the chunk size?</b></summary>
 
-"I do not start with a size. I start with the structure: one section, one piece, and never cut a table. The size is only a limit for long sections. Then I measure two or three limits on my test questions and keep the best. And I put one line on top of each piece that says which document it is from. It costs a few words, and it makes four identical clauses different. What I give up: every document type needs its own good first line."
+"I do not start with a size. I start with the structure: one section, one piece, and never cut a table. The size is only a limit for long sections. Then I would measure two or three limits on my test questions and keep the best. And I put one line on top of each piece that says which document it is from. It costs a few words, and it makes four identical clauses different. What I give up: every document type needs its own good first line."
 </details>
 
 <details><summary><b>Why hybrid search? Are embeddings not enough?</b></summary>
 
-"Embeddings find meaning and lose exact codes. Invoice numbers, error codes and names need keyword search. On 24 real contracts, meaning alone had the right page in the top five 30% of the time, and both together 83%. The price is a second index and a second query, and both live in the same Postgres."
+"Embeddings find meaning and lose exact codes. Invoice numbers, error codes and names need keyword search. On 24 real contracts, naive RAG had the right page in the top five 30% of the time. With better pieces and both searches it was 83%. I say both reasons, because we changed both. The price is a second index and a second query, and both live in the same Postgres."
 </details>
 
 <details><summary><b>What does re-ranking do that search does not?</b></summary>
@@ -124,12 +135,12 @@ uv run docintel migrate && uv run docintel load
 
 <details><summary><b>How do you reduce hallucination?</b></summary>
 
-"Four things, cheapest first. Better search, because most wrong answers begin with a missing page. An honest way out: 'say that you could not find it'. Sources that code verifies. And a check that every number in the answer appears in a source. I say reduce, because none of these removes it."
+"Four things, cheapest first. Better search, because most wrong answers begin with a missing page. An honest way out: 'say that you could not find it'. Sources that code verifies. And a check that warns when a number in the answer appears in no source. I say reduce, because none of these removes it."
 </details>
 
 <details><summary><b>How do you stop one company from seeing another's data?</b></summary>
 
-"In the database, with row-level security. The server sets the company for each transaction, never the user and never the model. If somebody forgets a WHERE, the query returns too little, never too much. A test asks for the other company's price through every kind of search."
+"In the database, with row-level security. After sign-in, the server sets the company for each transaction, never the browser and never the model. If somebody forgets a WHERE, the query returns too little, never too much. A test asks for the other company's price through every kind of search."
 </details>
 
 ## What breaks next
