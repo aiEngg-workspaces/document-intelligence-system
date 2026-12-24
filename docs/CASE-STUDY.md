@@ -148,7 +148,7 @@ Our 39 questions, 15 documents, one run with a small model (`gpt-6-luna`), 24 De
 | Hybrid + re-ranking | 95% | 100% | 0.98 | 1.6 s | $0.09 |
 | Multi-query | 92% | 100% | 0.98 | 2.9 s | $0.13 |
 | HyDE | 90% | 97% | 0.95 | 2.5 s | $0.12 |
-| Advanced (contextual + parent) | 92% | 100% | 1.00 | 1.5 s | $0.09 |
+| Advanced (filters + linked amendments) | 92% | 100% | 1.00 | 1.5 s | $0.09 |
 | Corrective | 92% | 100% | 1.00 | 2.3 s | $0.20 |
 | Long context (no search) | 100% | reads all | – | 0.8 s | $0.95 |
 | **Router: search, SQL or agent** | 100% | – | – | 1.9 s | $0.16 |

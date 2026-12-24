@@ -45,7 +45,7 @@ classDiagram
 | **Ports and adapters** | `ports.py`, `adapters/` | Run on a laptop and on AWS without an `if` in the business code |
 | **Strategy** | `retrieval/strategies.py` | Eight ways to search behind one signature, so they can be swapped and measured |
 | **Pipeline** | `ingestion/pipeline.py` | Five stages, each testable alone |
-| **State machine** | `domain.NEXT` | A document can only move along allowed arrows, so a late message cannot turn "ready" back into "parsing" by accident |
+| **State machine** | `domain.NEXT` | Each stage starts only from an allowed state, so a late message cannot restart a document that has failed. For a finished document it only repeats the work, which is safe |
 | **Registry** | `ingestion/schemas.SCHEMAS` | A new document type is one class and one line |
 | **Gateway** | `models/gateway.py` | Retries, fallback, budget and cost live in one place, not in twenty |
 | **Composition root** | `container.py` | One file knows every concrete class |
@@ -135,9 +135,9 @@ Tools belong to one user when they are created, so the model has no parameter fo
 | Level | What | How many |
 |---|---|---|
 | Rules and parsing | Real PDFs, no database | 25 |
-| Pipeline and search | Real Postgres: retries, repeats, isolation, dangerous SQL | 79 |
+| Pipeline and search | Real Postgres: retries, repeats, isolation, dangerous SQL | 80 |
 | Through the web app | Upload, ask, review, approve, wrong company | 9 |
-| AWS adapters | The same rules against a simulated AWS | 5 |
+| AWS adapters | S3, SQS, secrets and the Lambda worker against a simulated AWS. Bedrock and Textract have no tests | 5 |
 | Quality | 39 questions with known answers. Search, fields and isolation are checked on every push, for free. Answers are scored by hand-started runs, because they cost money | `docintel eval --gate` |
 
 No test calls a paid model. An offline stand-in returns the same shapes, so the tests are free and always give the same result.
