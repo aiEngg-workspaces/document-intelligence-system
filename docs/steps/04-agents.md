@@ -1,7 +1,7 @@
 # 04 · Questions that need work, and proof that it works
 
 > **The question:** "How many invoices came in November?" No page contains that sentence. And after every change your manager asks: "Is the new version better?"
-> **In the cloud after this step:** also the eyes. Traces and scores go to Langfuse, on your laptop or in its cloud. The program still runs on your laptop.
+> **In the cloud after this step:** also the eyes. Traces and scores go to Langfuse. The program still runs on your laptop.
 
 ## What we add
 
@@ -65,19 +65,15 @@ We already wrote traces to our own table. Why Langfuse as well?
 | Two versions side by side | no | yes |
 | Who has to run it | nobody | you, or their cloud |
 
-It is **open source** (MIT licence, except its enterprise folders), so you can run it yourself. That matters here, because traces of a contract system are sensitive.
-
-**Start your own** (six containers, about 2.2 GB of memory, 30 seconds after the first download):
+**Connect it in two minutes.** Make a free account at https://cloud.langfuse.com, create a project and a key, and put three lines into `.env`:
 
 ```bash
-docker compose -f monitoring/docker-compose.yml up -d --wait
+LANGFUSE_BASE_URL=https://cloud.langfuse.com      # or https://us.cloud.langfuse.com, the region you chose
+LANGFUSE_PUBLIC_KEY=...
+LANGFUSE_SECRET_KEY=...
 ```
 
-```bash
-printf 'LANGFUSE_PUBLIC_KEY=pk-lf-laptop\nLANGFUSE_SECRET_KEY=sk-lf-laptop\n' >> .env
-```
-
-Restart the app, ask *Dispute invoice INV-2098 if it is overcharged.*, and open http://localhost:3000 (user `demo@example.com`, password `laptop-only`). You see about 23 steps: the router, the agent thinking, each tool, and the search inside a tool. The number changes, because the agent chooses its own way.
+Restart the app, ask *Dispute invoice INV-2098 if it is overcharged.*, and open *Tracing* in your project. You see about 23 steps: the router, the agent thinking, each tool, and the search inside a tool. The number changes, because the agent chooses its own way.
 
 **How it is connected.** `platform/tracing.py` is still the only thing the code knows. `platform/langfuse.py` follows along when there is a key. Four rules:
 
@@ -88,13 +84,19 @@ Restart the app, ask *Dispute invoice INV-2098 if it is overcharged.*, and open 
 
 ## Move it to the cloud: the eyes
 
+You just did. There is no server to run, and every laptop and every function on AWS can send to the same place.
+
 Their free plan has 50,000 units a month and keeps 30 days. A unit is a trace, a step or a score. A simple question makes about 12 and the invoice question about 25, so that is roughly 2,000 to 4,000 questions a month.
 
+**Ask before you do this at work:** may questions and answers about our contracts go to another company? If not, run your own. Langfuse is **open source** (MIT licence, except its enterprise folders), and it is the same code with another address. It needs six containers and about 2.2 GB of memory:
+
 ```bash
-printf 'LANGFUSE_BASE_URL=https://cloud.langfuse.com\n' >> .env      # and the two keys of your project there
+docker compose -f monitoring/docker-compose.yml up -d --wait
 ```
 
-**Ask before you do this at work:** may questions and answers about our contracts go to another company? If not, run your own. It is the same code and one other address.
+```bash
+printf 'LANGFUSE_BASE_URL=http://localhost:3000\nLANGFUSE_PUBLIC_KEY=pk-lf-laptop\nLANGFUSE_SECRET_KEY=sk-lf-laptop\n' >> .env
+```
 
 ## Try it
 

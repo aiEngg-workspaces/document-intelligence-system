@@ -102,7 +102,8 @@ def test_llamaparse_answers_in_markdown(monkeypatch):
     done = {"job": JOB, "markdown": {"pages": [{"page_number": 1, "markdown": TABLE, "success": True}]}}
     reader = llamaparse(monkeypatch, 200, {**JOB, **done})
     assert "| September 2026 | 94.2% |" in reader.read(b"png")
-    assert "/parse" in str(reader.requests[0].url) and b"agentic" in reader.requests[0].content
+    sent = reader.requests[0].content
+    assert "/parse" in str(reader.requests[0].url) and b"cost_effective" in sent and b"output_tables_as_markdown" in sent
 
 
 def test_when_the_free_credits_are_used_up(monkeypatch):

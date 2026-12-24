@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     max_pages: int = 100
     max_attempts: int = 3
     review_below: float = 0.8       # a required field under this confidence goes to a person
-    llamaparse_tier: str = "agentic"  # cost_effective: 3 credits a page | agentic: 10 | agentic_plus: 25
+    llamaparse_tier: str = "cost_effective"  # 3 credits a page | agentic: 10 | agentic_plus: 25
 
     # --- retrieval ---
     default_strategy: str = "advanced"
@@ -57,7 +57,7 @@ class Settings(BaseSettings):
     # --- watching: empty = traces stay in our own table ---
     langfuse_public_key: str = ""
     langfuse_secret_key: str = ""
-    langfuse_base_url: str = "http://localhost:3000"      # your own Langfuse. The free cloud: https://cloud.langfuse.com
+    langfuse_base_url: str = "https://cloud.langfuse.com"   # or https://us.cloud.langfuse.com, or your own: see monitoring/
 
     # --- agent limits ---
     agent_max_steps: int = 8
