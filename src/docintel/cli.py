@@ -91,7 +91,7 @@ def main() -> None:
     if args.command == "migrate":
         from .db import migrate
         s = get_settings()
-        print("Applied:", ", ".join(migrate(s.admin_database_url, s.embed_dim)) or "nothing new")
+        print("Applied:", ", ".join(migrate(s.admin_database_url, s.embed_dim, s.aws_region if s.database_iam else "")) or "nothing new")
         return
     if args.command == "serve":
         import uvicorn

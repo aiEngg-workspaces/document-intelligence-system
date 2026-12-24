@@ -49,7 +49,7 @@ class User(BaseModel):
 class Page(BaseModel):
     number: int
     text: str                      # headings start with "## ", tables are Markdown
-    method: str = "text"           # text | ocr
+    method: str = "text"           # text | ocr | text+figure
     warnings: list[str] = []
 
 

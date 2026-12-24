@@ -1,7 +1,16 @@
 """The ports: what the core needs from the outside world.
 
 Business code imports these and never a database driver or a cloud library. The working versions live in adapters/, and
-container.py is the only file that knows which one is used. In the last step, every port gets a second version: AWS.
+container.py is the only file that knows which one is used. We move to the cloud one port at a time.
+
+    port           laptop                  cloud
+    ObjectStore    a folder                S3
+    JobQueue       a Postgres table        SQS
+    Ocr            Tesseract               LlamaParse, also for charts
+    Embedder       fastembed (free)        OpenAI
+    Reranker       a small cross-encoder
+
+The database is not in this list: see db.py. Postgres on the laptop and Aurora on AWS speak the same language, so only its address changes.
 """
 
 from __future__ import annotations

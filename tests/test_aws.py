@@ -1,0 +1,72 @@
+"""The AWS adapters against a simulated AWS. Nothing here touches a real account."""
+
+import hashlib
+import json
+
+import boto3
+import pytest
+from conftest import HALVERN, SAMPLES, drain
+from moto import mock_aws
+
+from docintel.adapters.aws import S3Store, SqsQueue, job_from_message
+from docintel.ports import Job
+
+REGION = "us-east-1"
+
+
+@pytest.fixture
+def aws(monkeypatch):
+    for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
+        monkeypatch.setenv(name, "testing")
+    monkeypatch.delenv("AWS_PROFILE", raising=False)
+    with mock_aws():
+        yield
+
+
+def s3_event(key):
+    return json.dumps({"Records": [{"s3": {"object": {"key": key}}}]})
+
+
+def test_messages_from_s3_and_from_us_become_the_same_job():
+    assert job_from_message(s3_event("halvern/abc/my+file%281%29.pdf"), 2) == Job("halvern", "abc", 2)
+    assert job_from_message('{"tenant_id": "halvern", "document_id": "abc"}', 1) == Job("halvern", "abc", 1)
+    assert job_from_message('{"Event": "s3:TestEvent"}', 1) is None
+
+
+def test_the_upload_link_is_signed_for_one_file(aws):
+    link = S3Store("files", REGION).upload_link("halvern/abc/x.pdf", "ab" * 32, 1234)
+    signed = link.url.split("X-Amz-SignedHeaders=")[1].split("&")[0]
+    assert "content-length" in signed and "x-amz-checksum-sha256" in signed + link.url.lower() and set(link.headers) == {"Content-Type", "x-amz-checksum-sha256"}
+
+
+def test_sqs_hides_a_job_until_it_is_done(aws):
+    url = boto3.client("sqs", region_name=REGION).create_queue(QueueName="jobs")["QueueUrl"]
+    queue = SqsQueue(url, REGION)
+    queue.send(Job("halvern", "abc"))
+    job = queue.receive()
+    assert (job.tenant_id, job.attempt) == ("halvern", 1) and queue.receive() is None
+    queue.retry(job, 0)
+    again = queue.receive()
+    assert again.attempt == 2
+    queue.done(again)
+    assert queue.receive() is None
+
+
+def test_files_and_queue_on_aws_everything_else_on_the_laptop(app, aws):
+    """The first step into the cloud. Nobody tells the app that the file arrived: S3 tells the queue, and the worker finds out."""
+    boto3.client("s3", region_name=REGION).create_bucket(Bucket="files")
+    sqs = boto3.client("sqs", region_name=REGION)
+    url = sqs.create_queue(QueueName="jobs")["QueueUrl"]
+    store, queue = S3Store("files", REGION), SqsQueue(url, REGION)
+    app.documents.store = app.worker.pipeline.store = store
+    app.documents.queue = app.worker.queue = queue
+
+    data = (SAMPLES / "halvern" / "invoice-OR-1190.pdf").read_bytes()
+    up = app.documents.start_upload(HALVERN, "bill.pdf", hashlib.sha256(data).hexdigest(), len(data))
+    assert "files.s3.us-east-1.amazonaws.com" in up["upload"]["url"]
+    key = f"halvern/{up['document_id']}/bill.pdf"
+    store.put(key, data)                                                     # the browser does this with the signed link
+    assert app.documents.get(HALVERN, up["document_id"])["status"] == "uploading"
+    sqs.send_message(QueueUrl=url, MessageBody=s3_event(key))                # and S3 does this
+    assert drain(app) == ["done"]
+    assert app.documents.get(HALVERN, up["document_id"])["status"] == "ready"

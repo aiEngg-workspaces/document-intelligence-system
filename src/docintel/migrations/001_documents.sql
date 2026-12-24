@@ -56,7 +56,13 @@ create index jobs_next on jobs (visible_at);
 
 -- The app signs in as this role. It owns nothing, so it cannot switch the protection off.
 do $$ begin
-    create role docintel_app login password 'app';
+    if exists (select from pg_roles where rolname = 'rds_iam') then  -- Aurora: no password at all, only IAM tokens
+        create role docintel_app login;
+        grant rds_iam to docintel_app;
+        alter role docintel_app set idle_session_timeout = '60s';    -- let the database go to sleep
+    else
+        create role docintel_app login password 'app';
+    end if;
 exception when duplicate_object or unique_violation then null;       -- already there
 end $$;
 grant usage on schema public to docintel_app;

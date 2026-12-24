@@ -1,6 +1,6 @@
 """The one place that chooses. Settings go in, a wired-up application comes out.
 
-Nothing else in the code knows which database, queue or model it is talking to.
+Nothing else in the code knows which database, queue or model it is talking to, or whether that is on a laptop or on AWS.
 """
 
 from __future__ import annotations
@@ -8,9 +8,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 
-from .adapters.ocr import TesseractOcr
-from .adapters.queue import PostgresQueue
-from .adapters.storage import LocalStore
 from .assistant import Assistant
 from .config import Settings, get_settings
 from .db import Database, PostgresDatabase
@@ -18,7 +15,7 @@ from .ingestion.pipeline import Pipeline
 from .ingestion.service import DocumentService
 from .ingestion.worker import Worker
 from .models.gateway import LLM, Gateway
-from .ports import Embedder, JobQueue, ObjectStore, Reranker
+from .ports import Embedder, JobQueue, ObjectStore, Ocr, Reranker
 from .retrieval.search import Search
 from .retrieval.strategies import Retriever
 
@@ -61,9 +58,35 @@ def make_reranker(s: Settings) -> Reranker | None:
     return CrossEncoderReranker()
 
 
+def make_storage(s: Settings, db: Database) -> tuple[ObjectStore, JobQueue]:
+    """The first two boxes that moved to the cloud. Each one has its own switch, so you can move them one at a time."""
+    if s.storage == "s3":
+        from .adapters.aws import S3Store
+        store: ObjectStore = S3Store(s.s3_bucket, s.aws_region)
+    else:
+        from .adapters.storage import LocalStore
+        store = LocalStore(s.data_dir / "uploads", s.auth_secret)
+    if s.queue == "sqs":
+        from .adapters.aws import SqsQueue
+        return store, SqsQueue(s.sqs_queue_url, s.aws_region)
+    from .adapters.queue import PostgresQueue
+    return store, PostgresQueue(db)
+
+
+def make_readers(s: Settings, llm: Gateway) -> tuple[Ocr, Ocr | None]:
+    """Who reads a page that is only a photo, and who reads a chart inside a page."""
+    from .adapters.ocr import TesseractOcr
+    from .adapters.vision import LlamaParseReader, ModelReader
+
+    ocr = LlamaParseReader(s.llamaparse_tier, instead=TesseractOcr()) if s.ocr == "llamaparse" else TesseractOcr()
+    if s.figures == "llamaparse":
+        return ocr, LlamaParseReader(s.llamaparse_tier)
+    return ocr, ModelReader(llm) if s.figures == "model" else None
+
+
 def build(settings: Settings) -> App:
-    db = PostgresDatabase(settings.database_url)
-    store, queue, ocr = LocalStore(settings.data_dir / "uploads", settings.auth_secret), PostgresQueue(db), TesseractOcr()
+    db = PostgresDatabase(settings.database_url, iam_region=settings.aws_region if settings.database_iam else "")
+    store, queue = make_storage(settings, db)
     llm = Gateway(
         main=make_llm(settings.model),
         small=make_llm(settings.small_model) if settings.small_model else None,
@@ -73,11 +96,12 @@ def build(settings: Settings) -> App:
     if embedder.dim != settings.embed_dim:
         raise ValueError(f"EMBED_DIM is {settings.embed_dim} but {embedder.name} makes {embedder.dim} numbers")
     retriever = Retriever(Search(db), embedder, make_reranker(settings), llm, settings)
-    pipeline = Pipeline(db, store, ocr, llm, embedder, settings)
+    ocr, figures = make_readers(settings, llm)
+    pipeline = Pipeline(db, store, ocr, llm, embedder, settings, figures)
+    documents = DocumentService(db, store, queue, settings)
     return App(
-        settings=settings, db=db, store=store, queue=queue,
-        documents=DocumentService(db, store, queue, settings),
-        worker=Worker(db, queue, pipeline, settings),
+        settings=settings, db=db, store=store, queue=queue, documents=documents,
+        worker=Worker(db, queue, pipeline, documents, settings),
         retriever=retriever,
         assistant=Assistant(llm, retriever, settings),
     )

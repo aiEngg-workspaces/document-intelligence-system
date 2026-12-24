@@ -72,9 +72,9 @@ def _spellings(value) -> list[str]:
 
 
 def confidence(data: dict, pages: list[Page]) -> dict[str, float]:
-    """1.0 = printed in the document. 0.9 = the page came from OCR. 0.3 = we cannot find it, so do not trust it."""
+    """1.0 = printed in the document. 0.9 = read from a picture. 0.3 = we cannot find it, so do not trust it."""
     text = " ".join(full_text(pages).lower().split())
-    best = 0.9 if any(p.method == "ocr" for p in pages) else 1.0
+    best = 1.0 if all(p.method == "text" for p in pages) else 0.9
     scores = {}
     for field, value in data.items():
         if spellings := _spellings(value) if not isinstance(value, list) else []:

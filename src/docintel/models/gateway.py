@@ -30,7 +30,7 @@ class Reply(BaseModel):
 class LLM(Protocol):
     name: str
 
-    def text(self, task: str, system: str, user: str, max_tokens: int) -> Reply: ...
+    def text(self, task: str, system: str, user: str, max_tokens: int, image: bytes | None = None) -> Reply: ...
     def stream(self, task: str, system: str, user: str, max_tokens: int, on_token: Callable[[str], None]) -> Reply: ...
     def structured[T: BaseModel](self, task: str, system: str, user: str, schema: type[T]) -> tuple[T, Reply]: ...
     def chat(self, messages: list[BaseMessage], tools: list) -> tuple[AIMessage, Reply]: ...
@@ -55,8 +55,8 @@ class Gateway:
         self.retries, self.sleep = retries, sleep
 
     # ---- the four ways to use a model ----
-    def text(self, task: str, system: str, user: str, max_tokens: int = 800) -> str:
-        return self._call(task, lambda m: self._with_reply(m.text(task, system, user, max_tokens))).text
+    def text(self, task: str, system: str, user: str, max_tokens: int = 800, image: bytes | None = None) -> str:
+        return self._call(task, lambda m: self._with_reply(m.text(task, system, user, max_tokens, image))).text
 
     def structured[T: BaseModel](self, task: str, system: str, user: str, schema: type[T]) -> T:
         return self._call(task, lambda m: m.structured(task, system, user, schema))
