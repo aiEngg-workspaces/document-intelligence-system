@@ -34,8 +34,6 @@ select set_config('app.tenant_id', 'osterly', true), * from invoices
 
 It is a `SELECT` on an allowed table, and it switches off the wall between two companies. No list of bad words would have it. A list of allowed things does not.
 
-**The question that uses everything.** Upload the Calder Freight service report from step 2 and ask: *Did Calder Freight keep the agreed on-time rate in every month of the third quarter? If not, what are we entitled to?* The numbers are in a chart. The promise is in section 7 of the contract. The agent finds both: 94.2% in September, below 97%, so a credit of 5% of that month's fees. The simple search says that it could not find it.
-
 **Two bugs we made, because yours will look the same**
 
 - **A price is only right for a time.** Our first SQL view knew the signed prices but not the amendments, so it accused an invoice that was correct. Now every price has a `valid_from` and a `valid_until`.
