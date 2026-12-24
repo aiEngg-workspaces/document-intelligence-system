@@ -51,6 +51,8 @@ Follow [AWS.md](../AWS.md). About ten minutes, and cents of credit.
 REGION=<your region> infra/deploy.sh
 ```
 
+**Did you come from step 3?** Use the same model for the vectors as there. With OpenAI that is `export TF_VAR_embedder=openai TF_VAR_openai_api_key=<your key>` before you deploy. The default here is Bedrock, and vectors from two models cannot be compared.
+
 And back to zero:
 
 ```bash

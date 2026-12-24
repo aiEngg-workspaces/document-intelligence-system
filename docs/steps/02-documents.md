@@ -120,8 +120,8 @@ terraform -chdir=infra output -raw settings >> .env
 Restart the app and upload a file. It is the same page, but now the browser sends the file to S3.
 
 - **What changed in the business code?** One line: the worker marks a file as arrived, because S3 puts it on the queue without asking us.
-- **Why these two first?** They are what you lose when a laptop dies. And they cost almost nothing: cents for thousands of files, and the first million queue requests a month are free.
-- **We tested it on a real account:** 2.1 seconds from the end of the upload to `ready`. S3 refused a wrong file (400) and a page from another address (403).
+- **Why these two, and why together?** S3 announces every new file on SQS, so one without the other does not work. And they are what you lose when a laptop dies. And they cost almost nothing: cents for thousands of files, and the first million queue requests a month are free.
+- **We tested the path on a real account.** With the offline model, a file was `ready` 2.1 seconds after the upload. A real model adds its own few seconds. S3 refused a wrong file (400) and a page from another address (403).
 - **Remove it:** `terraform -chdir=infra destroy -var region=<your region>`
 
 ## In the interview

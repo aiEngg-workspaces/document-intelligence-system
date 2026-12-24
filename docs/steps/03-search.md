@@ -82,6 +82,14 @@ flowchart LR
 
 Aurora is Postgres, so not one query changes. Only the address and the way we sign in.
 
+**One decision first: who makes the vectors?** Vectors from two models cannot be compared, and the column has a fixed width. Your laptop used a free local model with 384 numbers. The small image of step 5 does not contain that model. So choose now what you will keep, and use the same one when you deploy:
+
+```bash
+printf 'EMBEDDER=openai\nEMBED_DIM=512\n' >> .env
+```
+
+You can also stay with the free one for now. Then you delete the database before step 5 and load the documents again.
+
 ```bash
 infra/database.sh create && infra/database.sh settings >> .env
 ```
@@ -104,7 +112,7 @@ uv run docintel migrate && uv run docintel load
 
 <details><summary><b>Why hybrid search? Are embeddings not enough?</b></summary>
 
-"Embeddings find meaning and lose exact codes. Invoice numbers, error codes and names need keyword search. On 24 real contracts, meaning alone had the right page in the top five 30% of the time, and both together 83%. The price is a second index and a second query, and both live in the same Postgres."
+"Embeddings find meaning and lose exact codes. Invoice numbers, error codes and names need keyword search. On 24 real contracts, naive RAG had the right page in the top five 30% of the time. With better pieces and both searches it was 83%. I say both reasons, because we changed both. The price is a second index and a second query, and both live in the same Postgres."
 </details>
 
 <details><summary><b>What does re-ranking do that search does not?</b></summary>
