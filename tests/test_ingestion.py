@@ -75,6 +75,36 @@ def test_it_gives_up_after_the_last_attempt(app, monkeypatch):
     assert "Gave up after 3 attempts" in app.documents.get(HALVERN, doc)["error"]
 
 
+def test_a_file_that_crashes_the_worker_runs_out_of_attempts(app, monkeypatch):
+    """A crash is not an exception we can catch: the worker is gone. Only the count, taken at pick-up, can stop the next one."""
+    monkeypatch.setattr("docintel.adapters.queue.HIDE_SECONDS", 0)       # the job of a dead worker shows up again at once
+    real, started, crashes = app.worker.pipeline.run, [], 2
+
+    def run(tenant_id, document_id):
+        started.append(document_id)
+        if len(started) <= crashes:
+            raise SystemExit("out of memory")
+        return real(tenant_id, document_id)
+
+    monkeypatch.setattr(app.worker.pipeline, "run", run)
+
+    def crash_and_restart(times):
+        for _ in range(times):
+            with pytest.raises(SystemExit):
+                app.worker.run_once()
+
+    doc = add(app, HALVERN, "halvern/invoice-OR-1190.pdf")
+    crash_and_restart(2)
+    assert drain(app) == ["done"] and status(app, doc) == "ready"        # the third attempt still counts
+
+    started.clear()
+    crashes = 3
+    app.documents.reprocess(HALVERN, doc)
+    crash_and_restart(3)
+    assert drain(app) == ["gave_up"] and len(started) == 3               # the fourth never starts
+    assert "Gave up after 3 attempts" in app.documents.get(HALVERN, doc)["error"]
+
+
 def test_a_job_that_is_being_worked_on_is_hidden(app):
     add(app, HALVERN, "halvern/invoice-OR-1190.pdf")
     assert app.queue.receive() is not None
