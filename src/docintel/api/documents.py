@@ -58,7 +58,7 @@ def delete_document(document_id: str, app: Wired, user: Reviewer) -> None:
 async def receive_file(key: str, expires: int, signature: str, request: Request, app: Wired) -> dict:
     """The laptop's stand-in for S3: it checks the signed link, stores the file and announces that it arrived.
 
-    On AWS this route is not used. The browser uploads to S3, and S3 puts the event on the queue by itself.
+    With STORAGE=s3 this route is not used. The browser uploads to S3, and S3 puts the event on the queue by itself.
     """
     if int(request.headers.get("content-length", 0)) > app.settings.max_upload_mb * 1_000_000:
         raise HTTPException(413, "The file is too large")

@@ -1,6 +1,6 @@
 """The one place that chooses. Settings go in, a wired-up application comes out.
 
-Nothing else in the code knows whether it runs on a laptop or on AWS.
+Nothing else in the code knows which database, queue or model it is talking to, or whether that is on a laptop or on AWS.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from .ingestion.worker import Worker
 from .models.gateway import LLM, Gateway
 from .platform.cache import AnswerCache
 from .platform.guard import Budget, RateLimiter
+from .platform.tracing import follow
 from .ports import Embedder, JobQueue, ObjectStore, Ocr, Reranker
 from .retrieval.search import Search
 from .retrieval.strategies import Retriever
@@ -68,7 +69,8 @@ def make_reranker(s: Settings, llm: Gateway) -> Reranker | None:
     return CrossEncoderReranker()
 
 
-def make_storage(s: Settings, db: Database) -> tuple[ObjectStore, JobQueue, Ocr]:
+def make_storage(s: Settings, db: Database) -> tuple[ObjectStore, JobQueue]:
+    """The first two boxes that moved to the cloud. Each one has its own switch, so you can move them one at a time."""
     if s.storage == "s3":
         from .adapters.aws import S3Store
         store: ObjectStore = S3Store(s.s3_bucket, s.aws_region)
@@ -77,20 +79,38 @@ def make_storage(s: Settings, db: Database) -> tuple[ObjectStore, JobQueue, Ocr]
         store = LocalStore(s.data_dir / "uploads", s.auth_secret)
     if s.queue == "sqs":
         from .adapters.aws import SqsQueue
-        queue: JobQueue = SqsQueue(s.sqs_queue_url, s.aws_region)
-    else:
-        from .adapters.queue import PostgresQueue
-        queue = PostgresQueue(db)
+        return store, SqsQueue(s.sqs_queue_url, s.aws_region)
+    from .adapters.queue import PostgresQueue
+    return store, PostgresQueue(db)
+
+
+def make_readers(s: Settings, llm: Gateway) -> tuple[Ocr, Ocr | None]:
+    """Who reads a page that is only a photo, and who reads a chart inside a page."""
+    from .adapters.ocr import TesseractOcr
+    from .adapters.vision import LlamaParseReader, ModelReader
+
+    ocr: Ocr = TesseractOcr()
     if s.ocr == "textract":
         from .adapters.aws import TextractOcr
-        return store, queue, TextractOcr(s.aws_region)
-    from .adapters.ocr import TesseractOcr
-    return store, queue, TesseractOcr()
+        ocr = TextractOcr(s.aws_region)
+    elif s.ocr == "llamaparse":
+        ocr = LlamaParseReader(s.llamaparse_tier, instead=ocr)
+    if s.figures == "llamaparse":
+        return ocr, LlamaParseReader(s.llamaparse_tier)
+    return ocr, ModelReader(llm) if s.figures == "model" else None
+
+
+def watch(s: Settings) -> None:
+    """Without a key nothing is sent anywhere, and the langfuse package does not even have to be installed."""
+    if s.langfuse_public_key:
+        from .platform.langfuse import LangfuseFollower
+        follow(LangfuseFollower(s.langfuse_public_key, s.langfuse_secret_key, s.langfuse_base_url))
 
 
 def build(settings: Settings) -> App:
+    watch(settings)
     db = PostgresDatabase(settings.database_url, iam_region=settings.aws_region if settings.database_iam else "")
-    store, queue, ocr = make_storage(settings, db)
+    store, queue = make_storage(settings, db)
     budget = Budget(db, settings.daily_budget_usd)
     llm = Gateway(
         main=make_llm(settings.model),
@@ -102,11 +122,12 @@ def build(settings: Settings) -> App:
     if embedder.dim != settings.embed_dim:
         raise ValueError(f"EMBED_DIM is {settings.embed_dim} but {embedder.name} makes {embedder.dim} numbers")
     retriever = Retriever(Search(db), embedder, make_reranker(settings, llm), llm, settings)
-    pipeline = Pipeline(db, store, ocr, llm, embedder, settings)
+    ocr, figures = make_readers(settings, llm)
+    pipeline = Pipeline(db, store, ocr, llm, embedder, settings, figures)
+    documents = DocumentService(db, store, queue, settings)
     return App(
-        settings=settings, db=db, store=store, queue=queue,
-        documents=DocumentService(db, store, queue, settings),
-        worker=Worker(db, queue, pipeline, settings),
+        settings=settings, db=db, store=store, queue=queue, documents=documents,
+        worker=Worker(db, queue, pipeline, documents, settings),
         retriever=retriever,
         assistant=Assistant(db, llm, retriever, AnswerCache(db, settings.cache_similarity, settings.cache_enabled), settings),
         limiter=RateLimiter(db, settings.requests_per_minute), budget=budget,

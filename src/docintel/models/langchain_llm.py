@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import base64
 from collections.abc import Callable
 
 from langchain.chat_models import init_chat_model
@@ -43,11 +44,14 @@ class LangChainLLM:
         return self._cache[max_tokens]
 
     @staticmethod
-    def _messages(system: str, user: str) -> list[BaseMessage]:
-        return [SystemMessage(system), HumanMessage(user)]
+    def _messages(system: str, user: str, image: bytes | None = None) -> list[BaseMessage]:
+        if image is None:
+            return [SystemMessage(system), HumanMessage(user)]
+        picture = {"type": "image", "base64": base64.b64encode(image).decode(), "mime_type": "image/png"}
+        return [SystemMessage(system), HumanMessage([{"type": "text", "text": user}, picture])]
 
-    def text(self, task: str, system: str, user: str, max_tokens: int) -> Reply:
-        return _reply(self._model(max_tokens).invoke(self._messages(system, user)))
+    def text(self, task: str, system: str, user: str, max_tokens: int, image: bytes | None = None) -> Reply:
+        return _reply(self._model(max_tokens).invoke(self._messages(system, user, image)))
 
     def stream(self, task: str, system: str, user: str, max_tokens: int, on_token: Callable[[str], None]) -> Reply:
         full = None

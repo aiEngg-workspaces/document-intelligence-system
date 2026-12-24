@@ -57,7 +57,7 @@ class DocumentService:
                                "where id = %(id)s::uuid and status = 'uploading' returning id", id=document_id))
 
     def uploaded(self, tenant_id: str, document_id: str) -> None:
-        """The file has arrived in storage. Queue the slow work and return at once. On AWS, S3 does this part by itself."""
+        """The file has arrived in storage. Queue the slow work and return at once. With S3 and SQS, S3 does this part by itself."""
         if self.mark_arrived(tenant_id, document_id):
             self.queue.send(Job(tenant_id, document_id))
 

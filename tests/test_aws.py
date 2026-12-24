@@ -5,7 +5,7 @@ import json
 
 import boto3
 import pytest
-from conftest import HALVERN, SAMPLES
+from conftest import HALVERN, SAMPLES, drain
 from moto import mock_aws
 
 from docintel import lambda_worker
@@ -75,3 +75,23 @@ def test_the_lambda_worker_processes_an_s3_event(app, monkeypatch):
     monkeypatch.setattr(app.store, "get", lambda k: (_ for _ in ()).throw(TimeoutError("slow")))
     app.documents.reprocess(HALVERN, doc)
     assert lambda_worker.handler({"Records": [record]}, None) == {"batchItemFailures": [{"itemIdentifier": "m1"}]}
+
+
+def test_files_and_queue_on_aws_everything_else_on_the_laptop(app, aws):
+    """The first step into the cloud. Nobody tells the app that the file arrived: S3 tells the queue, and the worker finds out."""
+    boto3.client("s3", region_name=REGION).create_bucket(Bucket="files")
+    sqs = boto3.client("sqs", region_name=REGION)
+    url = sqs.create_queue(QueueName="jobs")["QueueUrl"]
+    store, queue = S3Store("files", REGION), SqsQueue(url, REGION)
+    app.documents.store = app.worker.pipeline.store = store
+    app.documents.queue = app.worker.queue = queue
+
+    data = (SAMPLES / "halvern" / "invoice-OR-1190.pdf").read_bytes()
+    up = app.documents.start_upload(HALVERN, "bill.pdf", hashlib.sha256(data).hexdigest(), len(data))
+    assert "files.s3.us-east-1.amazonaws.com" in up["upload"]["url"]
+    key = f"halvern/{up['document_id']}/bill.pdf"
+    store.put(key, data)                                                     # the browser does this with the signed link
+    assert app.documents.get(HALVERN, up["document_id"])["status"] == "uploading"
+    sqs.send_message(QueueUrl=url, MessageBody=s3_event(key))                # and S3 does this
+    assert drain(app) == ["done"]
+    assert app.documents.get(HALVERN, up["document_id"])["status"] == "ready"

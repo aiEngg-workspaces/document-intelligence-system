@@ -58,3 +58,38 @@ variable "alert_email" {
   type    = string
   default = ""
 }
+
+variable "langfuse_public_key" {
+  type        = string
+  default     = ""
+  description = "Empty = traces stay in our own table and in CloudWatch"
+}
+
+variable "langfuse_secret_key" {
+  type      = string
+  default   = ""
+  sensitive = true
+}
+
+variable "langfuse_base_url" {
+  type        = string
+  default     = "https://cloud.langfuse.com"
+  description = "A function on AWS cannot see your laptop, so this must be a public address"
+}
+
+variable "figures" {
+  type        = string
+  default     = "model"
+  description = "Who reads charts and photos inside a page: off, model or llamaparse"
+}
+
+variable "llama_cloud_api_key" {
+  type        = string
+  default     = ""
+  sensitive   = true
+  description = "Only if figures = llamaparse"
+}
+
+locals {
+  web_origins = [trimsuffix(aws_lambda_function_url.api.function_url, "/"), "http://localhost:8000"]
+}

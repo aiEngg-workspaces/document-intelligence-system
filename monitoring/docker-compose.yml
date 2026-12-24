@@ -1,0 +1,94 @@
+# Your own Langfuse, on your laptop. Open source, no account, and nothing leaves your machine.
+#
+#   docker compose -f monitoring/docker-compose.yml up -d --wait      then open http://localhost:3000
+#   docker compose -f monitoring/docker-compose.yml down              stop it (add -v to forget the traces too)
+#
+# Six containers and about 2 GB of memory: that is why it is a file of its own and not part of the normal start.
+# The passwords and keys below are for a laptop only. Never put this file on the internet like this.
+name: docintel-monitoring
+
+x-langfuse: &langfuse
+  DATABASE_URL: postgresql://postgres:postgres@postgres:5432/langfuse
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+  CLICKHOUSE_USER: clickhouse
+  CLICKHOUSE_PASSWORD: clickhouse
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  REDIS_AUTH: laptop
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: miniosecret
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+  SALT: laptop
+  ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+  NEXTAUTH_URL: http://localhost:3000
+  NEXTAUTH_SECRET: laptop
+  TELEMETRY_ENABLED: "false"
+
+x-needs: &needs
+  postgres: { condition: service_healthy }
+  clickhouse: { condition: service_healthy }
+  redis: { condition: service_healthy }
+  minio: { condition: service_healthy }
+
+services:
+  web:                                   # the pages you look at, and the door for new traces
+    image: docker.langfuse.com/langfuse/langfuse:4.104.0
+    depends_on: *needs
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      <<: *langfuse
+      HOSTNAME: 0.0.0.0
+      LANGFUSE_INIT_ORG_ID: docintel     # the first start creates a project, a key and a user, so you can begin at once
+      LANGFUSE_INIT_ORG_NAME: Halvern Robotics
+      LANGFUSE_INIT_PROJECT_ID: docintel
+      LANGFUSE_INIT_PROJECT_NAME: Document Intelligence
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: pk-lf-laptop
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: sk-lf-laptop
+      LANGFUSE_INIT_USER_EMAIL: demo@example.com
+      LANGFUSE_INIT_USER_NAME: Demo
+      LANGFUSE_INIT_USER_PASSWORD: laptop-only
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/public/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
+  worker:                                # takes new traces from the queue and writes them to ClickHouse. Our own design again
+    image: docker.langfuse.com/langfuse/langfuse-worker:4.104.0
+    depends_on: *needs
+    environment: *langfuse
+
+  postgres:                              # users, projects, keys
+    image: postgres:17
+    environment: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: langfuse, TZ: UTC, PGTZ: UTC }
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 3s, timeout: 3s, retries: 30 }
+
+  clickhouse:                            # millions of traces: a database for counting, not for changing
+    image: clickhouse/clickhouse-server:26.3.62.3
+    user: "101:101"
+    environment: { CLICKHOUSE_DB: default, CLICKHOUSE_USER: clickhouse, CLICKHOUSE_PASSWORD: clickhouse }
+    volumes: ["clickhouse:/var/lib/clickhouse"]
+    healthcheck: { test: ["CMD-SHELL", "wget -qO- http://localhost:8123/ping || exit 1"], interval: 3s, timeout: 5s, retries: 30 }
+
+  redis:                                 # the queue between web and worker
+    image: redis:7
+    command: ["--requirepass", "laptop", "--maxmemory-policy", "noeviction"]
+    healthcheck: { test: ["CMD", "redis-cli", "-a", "laptop", "ping"], interval: 3s, timeout: 3s, retries: 30 }
+
+  minio:                                 # raw events, in a pretend S3
+    image: cgr.dev/chainguard/minio:latest
+    entrypoint: sh
+    command: ["-c", "mkdir -p /data/langfuse && minio server --address ':9000' /data"]
+    environment: { MINIO_ROOT_USER: minio, MINIO_ROOT_PASSWORD: miniosecret }
+    volumes: ["minio:/data"]
+    healthcheck: { test: ["CMD", "mc", "ready", "local"], interval: 3s, timeout: 5s, retries: 30 }
+
+volumes: { postgres: , clickhouse: , minio: }

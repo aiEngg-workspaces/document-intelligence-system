@@ -1,6 +1,7 @@
 """Stage 1, parse: turn a PDF into clean text, page by page.
 
-Text layer first, because it is exact and free. OCR only for pages that have no text.
+Text layer first, because it is exact and free. OCR only for pages that have no text. A page can also have both: text, and a
+chart with the numbers that matter. Nobody notices when a chart is skipped, so we look for pictures and say when we could not read one.
 We keep three things that plain text extraction throws away, because retrieval needs them later:
 page numbers (for citations), headings (for sections) and tables (as Markdown rows).
 """
@@ -8,6 +9,8 @@ page numbers (for citations), headings (for sections) and tables (as Markdown ro
 from __future__ import annotations
 
 import io
+import logging
+import re
 import statistics
 import threading
 from collections import Counter
@@ -15,6 +18,7 @@ from collections.abc import Callable
 
 import pdfplumber
 import pypdfium2 as pdfium
+from PIL import Image
 
 from ..domain import Page
 from ..ports import Ocr
@@ -22,6 +26,9 @@ from ..ports import Ocr
 MIN_TEXT = 40            # fewer characters than this means the page is a picture
 PDFIUM = threading.Lock()   # the PDF renderer is not thread-safe, so one page is drawn at a time
 FOOTER_AT = 0.94         # ignore the bottom 6% of the page: page numbers and "Confidential"
+FIGURE = (0.08, 0.9)     # share of the page. Smaller is a logo; larger is a scan with the text already behind it
+
+log = logging.getLogger("docintel.parse")
 
 
 class UnreadableDocument(ValueError):
@@ -100,7 +107,35 @@ def picture(data: bytes, index: int, dpi: int = 200) -> bytes:
     return buf.getvalue()
 
 
-def parse_pdf(data: bytes, ocr: Ocr, max_pages: int, on_page: Callable[[int], None] = lambda n: None) -> list[Page]:
+def _figures(page) -> list[tuple]:
+    """Where the pictures are, as (left, top, right, bottom). Charts drawn with lines instead of a picture are not found."""
+    boxes = [(max(0, im["x0"]), max(0, im["top"]), min(page.width, im["x1"]), min(page.height, im["bottom"])) for im in page.images]
+    return [b for b in boxes if FIGURE[0] <= (b[2] - b[0]) * (b[3] - b[1]) / (page.width * page.height) <= FIGURE[1]]
+
+
+def _read_figures(data: bytes, index: int, page, reader: Ocr | None) -> tuple[str, list[str]]:
+    """Cut each picture out of the page and have it read. Only the picture leaves the building, never the page."""
+    boxes = _figures(page)
+    if not boxes:
+        return "", []
+    if reader is None:
+        return "", ["picture_not_read"]
+    whole, out = Image.open(io.BytesIO(picture(data, index))), ""
+    for box in boxes:
+        buf, zoom = io.BytesIO(), whole.width / page.width
+        whole.crop([round(x * zoom) for x in box]).save(buf, "PNG")
+        try:
+            found = re.sub(r"(?m)^#+ *", "", reader.read(buf.getvalue())).strip()
+        except Exception as e:  # noqa: BLE001 - the text of the page is still good, so a picture must not fail the document
+            log.warning("A picture on page %s was not read: %s", index + 1, e)
+            found = ""
+        if not found:
+            return out, ["picture_not_read"]
+        out += f"\n\n## Figure on page {index + 1}\n\n{found}"
+    return out, []
+
+
+def parse_pdf(data: bytes, ocr: Ocr, max_pages: int, on_page: Callable[[int], None] = lambda n: None, figures: Ocr | None = None) -> list[Page]:
     if not data.startswith(b"%PDF-"):
         raise UnreadableDocument("This is not a PDF file")
     try:
@@ -116,6 +151,9 @@ def parse_pdf(data: bytes, ocr: Ocr, max_pages: int, on_page: Callable[[int], No
             method = "text"
             if len(text) < MIN_TEXT and page.images:
                 text, method = ocr.read(picture(data, i)), "ocr"
+            else:
+                seen, not_read = _read_figures(data, i, page, figures)
+                text, warnings, method = text + seen, warnings + not_read, "text+figure" if seen else "text"
             pages.append(Page(number=i + 1, text=text, method=method, warnings=warnings))
             on_page(i + 1)
     if not any(p.text.strip() for p in pages):

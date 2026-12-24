@@ -19,7 +19,8 @@ class Settings(BaseSettings):
     # --- which implementation sits behind each port ---
     storage: str = "local"          # local | s3
     queue: str = "postgres"         # postgres | sqs
-    ocr: str = "tesseract"          # tesseract | textract
+    ocr: str = "tesseract"          # tesseract | textract | llamaparse      pages that are only a photo
+    figures: str = "off"            # off | llamaparse | model               charts and photos inside a page
     embedder: str = "fastembed"     # hash | fastembed | bedrock | openai
     reranker: str = "cross-encoder"  # none | cross-encoder | llm
 
@@ -46,11 +47,17 @@ class Settings(BaseSettings):
     max_pages: int = 100
     max_attempts: int = 3
     review_below: float = 0.8       # a required field under this confidence goes to a person
+    llamaparse_tier: str = "agentic"  # cost_effective: 3 credits a page | agentic: 10 | agentic_plus: 25
 
     # --- retrieval ---
     default_strategy: str = "advanced"
     top_k: int = 5
     candidates: int = 20
+
+    # --- watching: empty = traces stay in our own table ---
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = ""
+    langfuse_base_url: str = "http://localhost:3000"      # your own Langfuse. The free cloud: https://cloud.langfuse.com
 
     # --- agent limits ---
     agent_max_steps: int = 8

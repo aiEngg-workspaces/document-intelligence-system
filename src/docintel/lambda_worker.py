@@ -16,7 +16,6 @@ def handler(event: dict, _context) -> dict:
         job = job_from_message(record["body"], int(record["attributes"]["ApproximateReceiveCount"]))
         if job is None:
             continue
-        app.documents.mark_arrived(job.tenant_id, job.document_id)       # true the first time, harmless after that
         if app.worker.handle(job) in ("retry", "gave_up"):
             # SQS shows the message again after its visibility timeout, or moves it to the dead-letter queue after the last attempt.
             again.append({"itemIdentifier": record["messageId"]})

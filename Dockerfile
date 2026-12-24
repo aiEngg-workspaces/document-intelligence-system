@@ -6,11 +6,11 @@ WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 DATA_DIR=/app/data
 # Libraries first: they change rarely, so Docker can reuse this layer when only our code changes.
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --extra aws --extra openai --no-install-project
+RUN uv sync --frozen --no-dev --extra aws --extra openai --extra langfuse --extra llamaparse --no-install-project
 COPY README.md ./
 COPY src ./src
 COPY data/evals ./data/evals
-RUN uv sync --frozen --no-dev --extra aws --extra openai --no-editable
+RUN uv sync --frozen --no-dev --extra aws --extra openai --extra langfuse --extra llamaparse --no-editable
 
 # The web app. The adapter turns Lambda events into normal HTTP, so FastAPI needs no change and answers can stream.
 FROM base AS api

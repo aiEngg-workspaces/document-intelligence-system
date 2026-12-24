@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -29,8 +30,7 @@ TENANTS = {"halvern": "Halvern Robotics", "osterly": "Osterly Foods", "halvern-f
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    s = get_app().settings
-    if s.queue == "postgres":            # laptop only: run the worker beside the API so one command starts everything
+    if "AWS_LAMBDA_FUNCTION_NAME" not in os.environ:      # on AWS the worker is a function of its own. Here one command starts everything
         threading.Thread(target=get_app().worker.run_forever, daemon=True).start()
     yield
 

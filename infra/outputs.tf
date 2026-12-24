@@ -8,3 +8,14 @@ output "access_code" {
 output "repository" { value = aws_ecr_repository.app.repository_url }
 output "bucket" { value = aws_s3_bucket.files.bucket }
 output "database_host" { value = data.aws_rds_cluster.db.endpoint }
+
+output "settings" {
+  description = "Paste this into .env, and the same program uses S3 and SQS"
+  value       = <<-EOT
+    STORAGE=s3
+    QUEUE=sqs
+    AWS_REGION=${var.region}
+    S3_BUCKET=${aws_s3_bucket.files.bucket}
+    SQS_QUEUE_URL=${aws_sqs_queue.jobs.url}
+  EOT
+}

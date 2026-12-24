@@ -1,14 +1,16 @@
 """The ports: what the core needs from the outside world.
 
-Business code imports these, never boto3 or psycopg. Each port has a laptop version and an AWS version
-in adapters/, and container.py is the only file that chooses between them.
+Business code imports these and never a database driver or a cloud library. The working versions live in adapters/, and
+container.py is the only file that knows which one is used. We move to the cloud one port at a time.
 
-    port           laptop                AWS
-    ObjectStore    a folder              S3
-    JobQueue       a Postgres table      SQS
-    Ocr            Tesseract             Textract
-    Embedder       fastembed (free)      Bedrock
-    Reranker       a small cross-encoder a small model on Bedrock
+    port           laptop                  cloud
+    ObjectStore    a folder                S3
+    JobQueue       a Postgres table        SQS
+    Ocr            Tesseract               Textract, or LlamaParse, also for charts
+    Embedder       fastembed (free)        Bedrock or OpenAI
+    Reranker       a small cross-encoder   a small language model
+
+The database is not in this list: see db.py. Postgres on the laptop and Aurora on AWS speak the same language, so only its address changes.
 """
 
 from __future__ import annotations
