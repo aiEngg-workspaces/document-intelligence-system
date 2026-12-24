@@ -59,7 +59,8 @@ def add_file(app, user: User, path: Path, again: bool = False) -> str:
         with app.db.tenant(user.tenant_id) as tx:
             key = tx.one("select storage_key from documents where id = %(id)s::uuid", id=up["document_id"])["storage_key"]
         app.store.put(key, data)
-        app.documents.uploaded(user.tenant_id, up["document_id"])
+        if app.settings.storage != "s3":                 # S3 tells the queue by itself. Telling it too would do the work twice
+            app.documents.uploaded(user.tenant_id, up["document_id"])
     elif again:
         app.documents.reprocess(user, up["document_id"])
     return up["document_id"]
