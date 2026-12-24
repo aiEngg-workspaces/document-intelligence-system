@@ -57,7 +57,7 @@ The script prints the address and the access code. It is safe to run again. It t
 | Aurora storage | $0.10 per GB a month | the same |
 | S3, SQS, Parameter Store | fractions of a cent | fractions of a cent |
 | Images | $0.10 per GB a month | the same |
-| Models | about $0.0002 per document and per question | $0 |
+| Models | about $0.0001 for a simple question and $0.0004 with the agent, with a very cheap model | $0 |
 
 **Four stops, so that it cannot surprise you:**
 1. The app refuses to call a model once `daily_ai_budget_usd` is spent.
@@ -88,10 +88,10 @@ REGION=ap-south-1 infra/destroy.sh
 aws logs tail /aws/lambda/docintel-worker --since 10m --region ap-south-1
 ```
 
-**Rolling back.** Images are tagged with the commit. Deploy an older one:
+**Rolling back.** The script builds what is in your folder, so go back first and then deploy:
 
 ```bash
-TAG=<older commit> REGION=ap-south-1 infra/deploy.sh
+git checkout <older commit> && REGION=ap-south-1 infra/deploy.sh
 ```
 
 ## Moving from this to a big company

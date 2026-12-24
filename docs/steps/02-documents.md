@@ -24,10 +24,10 @@ flowchart LR
 
 **Better: a ticket, like at the dry cleaner's.** Take the file, say "thank you" at once, and do the work in the back.
 
-1. **The web app never touches a large file.** It hands out a link for one exact file, and the browser uploads straight to storage. The link knows the size and the fingerprint (SHA-256), so storage itself refuses anything else.
-2. **Taking a job hides it. It does not delete it.** If the worker dies, the job shows up again after two minutes and another worker takes it. That is `PostgresQueue.receive`, one SQL statement.
-3. **So every job may run twice, and that must be harmless.** `Pipeline._save` deletes the old pieces of a document and inserts the new ones in one transaction. Twice gives the same result as once. The word for this is *idempotent*.
-4. **Three attempts, then a person.** A damaged file fails at once, because trying again cannot repair it. A busy model is tried again after 5 and 10 seconds. A file that kills the worker is stopped by counting: the attempt is counted when a job is taken, not when it fails.
+1. **The web app does not carry large files.** It hands out a link for one exact file, and the browser uploads straight to storage. (On the laptop, the web app also plays the role of S3.) The link knows the size and the fingerprint (SHA-256), so storage itself refuses anything else.
+2. **Taking a job hides it. It does not delete it.** If the worker dies, the job shows up again and another worker takes it: after two minutes on the laptop, after six with SQS. That is `PostgresQueue.receive`, one SQL statement.
+3. **So every job may run twice, and that must be harmless.** `Pipeline._save` deletes the old pieces of a document and inserts the new ones in one transaction. Twice gives the same result as once. The word for this is *idempotent*. (One exception: "Process again" also replaces what a person corrected.)
+4. **Three attempts, then a person.** A damaged file fails at once, because trying again cannot repair it. A busy model is tried again after 5 and 10 seconds, on Lambda after six minutes. A file that kills the worker is stopped by counting: the attempt is counted when a job is taken, not when it fails. On AWS, SQS counts, and moves the job to the dead-letter queue. **What we would fix next:** in that last case the document still says "parsing", because nobody was left to write "failed".
 
 **Every document has a state,** and every stage starts only from an allowed state: `uploading → queued → parsing → understanding → indexing → ready`, or `needs review`, or `failed` with the reason.
 
@@ -46,7 +46,7 @@ A PDF is not text. It is a list of letters with positions, and sometimes it is o
 What we do in `ingestion/parse.py`:
 
 1. Find pictures between 8% and 90% of the page. Smaller is a logo. Larger is a scan.
-2. Cut out **only the picture** and send that. The rest of the page never leaves.
+2. Cut out **only the picture** and send that to the reader. (The text of the page goes to your language model later, when it fills in the form.)
 3. Put the answer back **where the picture stands**, inside its section, so it can be found and cited like any other text.
 4. **If nobody could read it, say so.** The document goes to a person with "A picture on page 1 was not read". A slow reader must never lose the text of the page.
 
@@ -60,7 +60,7 @@ What we do in `ingestion/parse.py`:
 | A model that can see (`gpt-6-luna`) | 4 of 4, 5.0 s, $0.0006 | 3 of 3, each next to its month, 1.8 s, $0.0002 |
 | LlamaParse, agentic | run it with your free key | run it with your free key |
 
-So the expensive reader is not better everywhere. For a plain photo, free OCR is enough. For a chart, OCR gives you a bag of numbers, and "94.2%" without "September" is not an answer.
+So the expensive reader is not better everywhere. For our plain photo, free OCR was enough. For a chart, OCR gives you a bag of numbers, and "94.2%" without "September" is not an answer.
 
 **LlamaParse** is the document parser of LlamaIndex. Every account gets 10,000 free credits a month, and the "agentic" tier takes 10 credits a page: 1,000 pages. Set it up:
 
@@ -68,7 +68,7 @@ So the expensive reader is not better everywhere. For a plain photo, free OCR is
 echo 'FIGURES=llamaparse' >> .env      # and LLAMA_CLOUD_API_KEY=... from https://cloud.llamaindex.ai
 ```
 
-No key? `FIGURES=model` uses the model you already have, if it can see. When the credits are used up, LlamaParse answers with error 402. A scan then goes to Tesseract, and a chart is reported to a person. We do not retry, because no retry brings the credits back.
+No key? `FIGURES=model` uses the model you already have. It must be a real one that can see: with `MODEL=offline` the chart is reported as not read. When the credits are used up, LlamaParse answers with error 402. A scan then goes to Tesseract, and a chart is reported to a person. We do not retry, because no retry brings the credits back.
 
 **What this does not do:** charts drawn with lines instead of a picture are not found, and photos uploaded as JPG are not accepted, only PDFs.
 
@@ -76,7 +76,7 @@ No key? `FIGURES=model` uses the model you already have, if it can see. When the
 
 1. **Classify.** A small, cheap model picks one of six types from the first 3,000 characters.
 2. **Extract.** The model fills in a form (a Pydantic schema) for that type. It copies. It never calculates and never corrects.
-3. **Check, with code.** Do the lines add up to the total? Is the due date after the invoice date? Is each value really printed on the page?
+3. **Check, with code.** Do the lines add up to the total? Is the due date after the invoice date? Is each required value really printed on the page?
 4. **Decide.** Everything fine: `ready`. Something wrong: a person sees the page and the fields side by side.
 
 Invoice BW-88342 is the proof. Its lines add up to $5,196.00, and it asks for $5,916.00. Two digits were swapped, and simple arithmetic caught it.
@@ -133,12 +133,12 @@ Restart the app and upload a file. It is the same page, but now the browser send
 
 <details><summary><b>A worker dies half way. What happens?</b></summary>
 
-"The message was hidden, not deleted, so it comes back and another worker starts from the beginning. That means a job can run twice. So saving is idempotent: it replaces all rows of the document in one transaction. After three attempts the document is marked as failed, with the reason, and on AWS an alarm fires."
+"The message was hidden, not deleted, so it comes back and another worker starts from the beginning. That means a job can run twice. So saving is idempotent: it replaces all rows of the document in one transaction. After three attempts it stops. The document says failed and why. If the worker itself died, SQS moves the message to a dead-letter queue, and an alarm turns red."
 </details>
 
 <details><summary><b>The same file arrives twice. What then?</b></summary>
 
-"I take the SHA-256 of the content before the upload. Company plus fingerprint is unique in the table, so the second upload gets the first document back and costs nothing. What I give up: a file with one changed letter is a new document. If versions matter, I link them by contract number or title."
+"I take the SHA-256 of the content before the upload. Company plus fingerprint is unique in the table, so the second upload gets the first document back and costs nothing. What I give up: a file with one changed letter is a new document. If versions matter, I link them, here by supplier and by the title of a policy."
 </details>
 
 <details><summary><b>How do you handle charts and photos? Do you send every page to a vision model?</b></summary>
@@ -153,12 +153,12 @@ Restart the app and upload a file. It is the same page, but now the browser send
 
 <details><summary><b>How do you know that an extracted value is right?</b></summary>
 
-"The schema guarantees the shape, not the truth. So I check with code: is the value printed on the page, do the lines add up, are the dates in order. If a check fails, a person decides, and I keep their name. I never repair a value on my own, because then I would hide a wrong invoice instead of finding it."
+"The schema guarantees the shape, not the truth. So I check with code: is each required value printed on the page, do the lines add up, are the dates in order. If a check fails, a person decides, and I store who it was. I never repair a value on my own, because then I would hide a wrong invoice instead of finding it."
 </details>
 
 <details><summary><b>How do you add a new document type?</b></summary>
 
-"One class with its fields and one line in the registry. The pipeline does not change. The real work is somewhere else: ten examples with known answers, so that I can measure whether it works."
+"One class with its fields, one line in the registry, and the new name in the list of types and in the prompt that sorts documents. The pipeline does not change. The real work is somewhere else: ten examples with known answers, so that I can measure whether it works."
 </details>
 
 ## What breaks next

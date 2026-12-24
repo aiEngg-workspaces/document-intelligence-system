@@ -32,7 +32,7 @@ uv run python -m docintel.naive "What does error E-417 mean?"
 uv run python -m docintel.naive "Which supplier has billed us the most?"
 ```
 
-The first answer is right. The second one cannot work: it sees 5 pieces of 65, and the answer needs all six invoices. Sometimes the model admits it, and sometimes it names a supplier with full confidence.
+With a real model in `.env`, the first answer is right. (Without one you see only the sources it found.) The second one cannot work: it sees 5 pieces of 65, and the answer needs all six invoices. Sometimes the model admits it, and sometimes it names a supplier with full confidence.
 
 **Read in this order:** `read`, `cut`, `ask`. Then run the lessons `learn/01_naive_rag.py` and `learn/02_chunking.py`.
 
@@ -45,7 +45,7 @@ The first answer is right. The second one cannot work: it sees 5 pieces of 65, a
 
 <details><summary><b>When is this simple version enough?</b></summary>
 
-"When the answer stands in one place, the documents do not look alike, and there are few of them. On our 15 documents it answers 90% of the test questions, and I would ship that for a small internal tool. It breaks when we have to count, when two contracts share the same sentences, or when a page is a photo. I would rather show these failures than add ten parts before I need them."
+"When the answer stands in one place, the documents do not look alike, and there are few of them. On our 15 documents this kind of search, inside the full system, answers 90% of the test questions, and I would ship that for a small internal tool. It breaks when we have to count, when two contracts share the same sentences, or when a page is a photo. I would rather show these failures than add ten parts before I need them."
 </details>
 
 <details><summary><b>Why pieces, and not whole documents?</b></summary>
@@ -55,7 +55,7 @@ The first answer is right. The second one cannot work: it sees 5 pieces of 65, a
 
 <details><summary><b>What does "close" mean for two vectors?</b></summary>
 
-"It is the angle between them, the cosine similarity. Same direction means similar meaning. It is good at words that mean the same thing and bad at exact codes: E-417 and E-418 look almost identical to it. That is why I add keyword search later."
+"It is the angle between them, the cosine similarity. Same direction means similar meaning. It is good at words that mean the same thing and bad at exact codes: E-417 and E-418 are very close for it. That is why I add keyword search later."
 </details>
 
 ## What breaks next

@@ -24,7 +24,7 @@ flowchart LR
 1. **A router decides first.** "What is the hotel limit?" is one search. "Is this invoice billed correctly?" needs the invoice, the contract, the amendment and a calculation.
 2. **Counting is SQL, not search.** Step 2 already turned every invoice into fields, so "how many" and "how much" are database questions. The model writes the query.
 3. **A loop needs a limit in code.** After eight steps the tools are taken away, and it has to answer with what it has.
-4. **The model proposes, a person decides.** There is no tool that performs an action. `propose_action` writes a row, and only a reviewer can change it.
+4. **The model proposes, a person decides.** There is no tool that performs an action. `propose_action` writes a row, and only a reviewer can approve or reject it.
 
 **Would you let a model write SQL?** Only like this. The query is parsed into a tree. Allowed: one `SELECT`, four tables, known functions. Then it runs as a role that can only read, with three seconds. Why not a list of forbidden words? Because of this one:
 
@@ -49,7 +49,7 @@ uv run docintel eval --strategies naive,advanced,auto
 
 **Judge with code wherever code can judge.** "Does the answer contain 90 days?" needs no model. A model as a judge must itself be checked against people.
 
-**Every limit exists because of a bill or a leak:** 20 questions a minute for each person, one budget a day for everybody, and a cache that belongs to one company.
+**Every limit exists because of a bill or a leak:** 20 questions a minute for each user name, one budget a day for everybody, and a cache that belongs to one company. (In this demo everybody signs in as "demo", so one company shares the 20.)
 
 ## Part three: Langfuse, so you can see it
 
@@ -77,14 +77,14 @@ docker compose -f monitoring/docker-compose.yml up -d --wait
 printf 'LANGFUSE_PUBLIC_KEY=pk-lf-laptop\nLANGFUSE_SECRET_KEY=sk-lf-laptop\n' >> .env
 ```
 
-Restart the app, ask *Dispute invoice INV-2098 if it is overcharged.*, and open http://localhost:3000 (user `demo@example.com`, password `laptop-only`). You see 23 steps: the router, the agent thinking, each tool, the search inside a tool, and the check at the end.
+Restart the app, ask *Dispute invoice INV-2098 if it is overcharged.*, and open http://localhost:3000 (user `demo@example.com`, password `laptop-only`). You see about 23 steps: the router, the agent thinking, each tool, and the search inside a tool. The number changes, because the agent chooses its own way.
 
 **How it is connected.** `platform/tracing.py` is still the only thing the code knows. `platform/langfuse.py` follows along when there is a key. Four rules:
 
 1. **Without a key, nothing is sent.** Tests and learners need no account.
-2. **It runs in the background,** so a slow Langfuse never makes an answer slow.
-3. **The text of documents never leaves.** Names, times, tokens, cost, what a tool was asked, the question and the answer do, after e-mail addresses, phone and account numbers are taken out.
-4. **Every number belongs to a trace.** `grounded` for each answer, `correct` for each test question. On the page *Scores*, `name:correct value:<0.5` shows only the wrong ones. In our run of 39 questions the advanced search had two, and both were sums. That is why the agent exists.
+2. **On your laptop it runs in the background,** so a slow Langfuse does not make an answer slow. On Lambda we wait until everything is sent. The words are on the screen by then, and the list of sources comes a moment later.
+3. **We never send pages or prompts.** We send times, tokens, cost, the user, the company, what a tool was asked, the question and the answer. E-mail addresses, IBANs, card numbers and common phone numbers are taken out. That is a net with holes: an answer can still repeat a value from a contract.
+4. **Every number belongs to a trace.** `grounded` for each answer, `correct` for each test question. On the page *Scores*, `name:correct value:<0.5` shows only the wrong ones. In our run with Langfuse the advanced search had two of 39 wrong, and both were sums. (In the saved run on the Quality page it is three: the same two, and the invoice with the wrong total.) The agent got them all right. That is why it exists.
 
 ## Move it to the cloud: the eyes
 
@@ -128,17 +128,17 @@ With a real model in `.env`:
 
 <details><summary><b>How do you know that the new version is better?</b></summary>
 
-"I have 39 questions with known answers, and some of them have no answer on purpose. I measure search and answers separately, for each kind of question. The free part runs on every push and blocks it when quality drops. And I am honest about the size: one question is worth 2.6 points, so 90% and 92% are the same result."
+"I have 39 questions with known answers, and some of them have no answer on purpose. I measure search and answers separately, for each kind of question. The free part runs after every push and turns red when search falls below 90% or fields below 95%. And I am honest about the size: one question is worth 2.6 points, so 90% and 92% are the same result."
 </details>
 
 <details><summary><b>What do you monitor in production, and with what?</b></summary>
 
-"Three layers. Is it alive: errors, time, the length of the queue. What does it cost: tokens and dollars for each question. Is it right: the share of 'not found', failed source checks, and corrections by people. I use traces for all of it, and I send them to Langfuse, because there I can go from a bad score to the exact step that caused it. It is open source, so I can run it inside our own network."
+"Three layers. Is it alive: errors, time, the length of the queue. What does it cost: tokens and dollars for each question. Is it right: the share of 'not found', failed source checks, and corrections by people. Traces give me time, cost and the checks, and I send them to Langfuse, because there I can go from a bad score to the exact step that caused it. It is open source, so I can run it inside our own network."
 </details>
 
 <details><summary><b>Tracing sends private data around. How do you handle that?</b></summary>
 
-"I decide what a trace may contain before I choose the tool. Names of steps, times and costs are harmless. Questions and answers are cleaned: e-mail addresses, phone and account numbers are replaced. The text of documents is never sent, only how many pages were found. If even the question is too sensitive, I host the tool myself or keep only the numbers. What I give up: debugging is harder when I cannot see the text."
+"I decide what a trace may contain before I choose the tool. Names of steps, times and costs are harmless. Questions and answers are cleaned: e-mail addresses, card numbers and common phone numbers are replaced. I know that such a filter misses some. Pages and prompts are never sent, only how many pages were found. If even the question is too sensitive, I host the tool myself or keep only the numbers. What I give up: debugging is harder when I cannot see the text."
 </details>
 
 <details><summary><b>Can a cached answer leak data?</b></summary>
