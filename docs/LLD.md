@@ -113,7 +113,7 @@ erDiagram
 [`PostgresQueue.receive`](../src/docintel/adapters/queue.py): `for update skip locked` lets many workers take jobs without waiting for each other. Attempts are counted when a job is *taken*, so a file that crashes the worker still runs out of attempts.
 
 ### Confidence from evidence
-[`understand.confidence`](../src/docintel/ingestion/understand.py): 1.0 if the value is printed in the document, 0.9 if the page came from OCR, 0.3 if we cannot find it. A date the model wrote as `2026-07-01` also matches "1 July 2026".
+[`understand.confidence`](../src/docintel/ingestion/understand.py): 1.0 if the value is printed in the document, 0.9 if it was read from a picture, 0.3 if we cannot find it. A date the model wrote as `2026-07-01` also matches "1 July 2026".
 
 ### SQL from a model
 [`agents/sql.check_sql`](../src/docintel/agents/sql.py): parse the query into a tree and allow only one `SELECT`, four tables and known functions. Then run it as a role that can only read, with a three-second limit. A list of forbidden words would miss `set_config`. A list of allowed things does not.

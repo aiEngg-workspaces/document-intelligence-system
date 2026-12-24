@@ -33,7 +33,9 @@ flowchart LR
 | Worker | A thread | Lambda, started by SQS | One more file, one more worker, up to a limit we set |
 | Data | Postgres 17 + pgvector | Aurora PostgreSQL, 0 to 2 ACU | One database for rows, words and vectors. It sleeps when idle |
 | Models | Offline, or any provider | Bedrock or OpenAI | Behind one gateway |
-| OCR | Tesseract | Tesseract, or Textract | Textract is not included in the AWS free plan |
+| Photos of text | Tesseract | Tesseract, or Textract | Textract is not included in the AWS free plan |
+| Charts and pictures | The language model, or LlamaParse | the same | Only the picture is sent, never the page. LlamaParse: 10,000 free credits a month, 10 for a page |
+| Watching | Our own table, or your own Langfuse | CloudWatch, Langfuse | Without a key nothing is sent |
 
 **What we left out on purpose, and what it saves each month:** NAT gateway ($33), load balancer ($16), an always-on database ($44 at the smallest size), interface endpoints ($7 each). None of them makes this system better at this size.
 

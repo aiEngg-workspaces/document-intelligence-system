@@ -2,6 +2,8 @@
 
 Built for a new account with free credits. When nobody uses it, it costs about 20 cents a month for storage. Every command here was run against a real account on 24 December 2026.
 
+**This page is the last step.** You can also move one piece at a time, and the program stays on your laptop until the end: [files and queue](steps/02-documents.md#move-it-to-the-cloud-files-and-queue), then [the database](steps/03-search.md#move-it-to-the-cloud-the-database), then [the traces](steps/04-agents.md#move-it-to-the-cloud-the-eyes). Everything below also works from zero.
+
 ## Before you start
 
 | You need | Check with |
@@ -29,6 +31,12 @@ With OpenAI instead of Bedrock, set these first:
 
 ```bash
 export TF_VAR_openai_api_key=<your key> TF_VAR_model=openai:gpt-6-luna TF_VAR_small_model=openai:gpt-6-luna TF_VAR_embedder=openai
+```
+
+**Traces to Langfuse** (optional). A function on AWS cannot see your laptop, so use their free cloud or your own public server:
+
+```bash
+export TF_VAR_langfuse_public_key=<pk-lf-...> TF_VAR_langfuse_secret_key=<sk-lf-...>
 ```
 
 The script prints the address and the access code. It is safe to run again. It takes about ten minutes the first time, mostly uploading the images.
