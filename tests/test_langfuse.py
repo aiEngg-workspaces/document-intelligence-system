@@ -60,12 +60,25 @@ def test_an_error_is_marked_and_still_raised(sent):
     with pytest.raises(TimeoutError), tracing.trace("ask"), tracing.span("model:answer", model="m"):
         raise TimeoutError("slow")
     step = next(s for s in sent() if s.name == "model:answer")
-    assert step.attributes["langfuse.observation.level"] == "ERROR" and "slow" in step.attributes["langfuse.observation.status_message"]
+    assert step.attributes["langfuse.observation.level"] == "ERROR"
+    assert step.attributes["langfuse.observation.status_message"] == "TimeoutError"      # the kind of error, never its text
 
 
 def test_every_answer_gets_a_score(library, sent):
     library.assistant.ask(HALVERN, "What does error E-417 mean?", use_cache=False)
     assert [s["name"] for s in tracing._follower.scores] == ["grounded"] and tracing._follower.scores[0]["value"] in (0.0, 1.0)
+
+
+def test_on_lambda_nothing_waits_in_the_background(sent, monkeypatch):
+    """Lambda freezes the program after each request. What was not sent by then is lost."""
+    follower, order = tracing._follower, []
+    monkeypatch.setattr(follower, "on_lambda", True)
+    monkeypatch.setattr(follower.client, "flush", lambda: order.append("flush"))
+    monkeypatch.setattr(follower.client, "create_score", lambda **k: order.append("score"))
+    with tracing.trace("ask") as t:
+        order.append("answer")
+    tracing.score(t.id, "grounded", 1.0)
+    assert order == ["answer", "flush", "score", "flush"]
 
 
 def test_without_a_key_nobody_follows(app):

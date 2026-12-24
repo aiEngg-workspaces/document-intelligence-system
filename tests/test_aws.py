@@ -5,11 +5,12 @@ import json
 
 import boto3
 import pytest
-from conftest import HALVERN, SAMPLES, drain
+from conftest import HALVERN, SAMPLES, add, drain
 from moto import mock_aws
 
 from docintel import lambda_worker
 from docintel.adapters.aws import S3Store, SqsQueue, job_from_message, load_secrets
+from docintel.container import make_storage
 from docintel.ports import Job
 
 REGION = "us-east-1"
@@ -75,6 +76,21 @@ def test_the_lambda_worker_processes_an_s3_event(app, monkeypatch):
     monkeypatch.setattr(app.store, "get", lambda k: (_ for _ in ()).throw(TimeoutError("slow")))
     app.documents.reprocess(HALVERN, doc)
     assert lambda_worker.handler({"Records": [record]}, None) == {"batchItemFailures": [{"itemIdentifier": "m1"}]}
+
+
+def test_s3_without_sqs_is_refused(app):
+    with pytest.raises(ValueError, match="needs QUEUE=sqs"):
+        make_storage(app.settings.model_copy(update={"storage": "s3"}), app.db)
+
+
+def test_loading_into_s3_does_not_queue_the_file_twice(app, aws, monkeypatch):
+    boto3.client("s3", region_name=REGION).create_bucket(Bucket="files")
+    app.documents.store, sent = S3Store("files", REGION), []
+    monkeypatch.setattr(app, "store", app.documents.store)
+    monkeypatch.setattr(app, "settings", app.settings.model_copy(update={"storage": "s3"}))
+    monkeypatch.setattr(app.queue, "send", sent.append)
+    add(app, HALVERN, "halvern/invoice-OR-1190.pdf")
+    assert sent == []                                                        # S3 announces it, so we must not
 
 
 def test_files_and_queue_on_aws_everything_else_on_the_laptop(app, aws):

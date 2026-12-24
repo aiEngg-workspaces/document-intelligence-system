@@ -3,8 +3,9 @@
 tracing.py stays the only thing the rest of the code knows. When LANGFUSE_PUBLIC_KEY is set, this file follows along and
 sends each step to Langfuse in the background, so a slow Langfuse never makes an answer slow.
 
-What leaves this program: names, times, tokens, cost, the question and the answer, with personal data taken out.
-What never leaves: the text of the documents.
+What leaves this program: names, times, tokens, cost, the user and the company, what a tool was asked, the question and the answer.
+redact.py takes out e-mail addresses, IBANs, card numbers and common phone numbers. It is a net with holes, not a wall.
+What we never send: pages of documents, and the prompts that contain them. An answer can still repeat a value from a document.
 """
 
 from __future__ import annotations
@@ -63,8 +64,11 @@ class LangfuseFollower:
                 if kind in ("generation", "embedding"):
                     details = {"model": a.pop("model", None), "usage_details": {"input": a.pop("input_tokens", 0), "output": a.pop("output_tokens", 0)},
                                "cost_details": {"total": a.pop("cost_usd", 0.0)}}
-                step.update(metadata=a or None, level="ERROR" if error else None, status_message=error, **details)
+                step.update(metadata=a or None, level="ERROR" if error else None,
+                            status_message=error.split(":")[0] if error else None, **details)    # only the kind: the text can quote a document
 
     def score(self, trace_id: str, name: str, value: float, comment: str = "") -> None:
         """A number on a trace: was the answer right, was every number in a source. This is how traces become quality."""
         self.client.create_score(trace_id=Langfuse.create_trace_id(seed=trace_id), name=name, value=value, comment=comment or None)
+        if self.on_lambda:
+            self.client.flush()

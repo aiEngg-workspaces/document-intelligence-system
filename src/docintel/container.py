@@ -70,7 +70,9 @@ def make_reranker(s: Settings, llm: Gateway) -> Reranker | None:
 
 
 def make_storage(s: Settings, db: Database) -> tuple[ObjectStore, JobQueue]:
-    """The first two boxes that moved to the cloud. Each one has its own switch, so you can move them one at a time."""
+    """The first two boxes that moved to the cloud. They move together: S3 announces a new file on SQS, and nowhere else."""
+    if s.storage == "s3" and s.queue != "sqs":
+        raise ValueError("STORAGE=s3 needs QUEUE=sqs, because S3 puts every new file on that queue")
     if s.storage == "s3":
         from .adapters.aws import S3Store
         store: ObjectStore = S3Store(s.s3_bucket, s.aws_region)

@@ -49,6 +49,8 @@ class OfflineLLM:
 
     # ---- the LLM port ----
     def text(self, task: str, system: str, user: str, max_tokens: int, image: bytes | None = None) -> Reply:
+        if image is not None:
+            return Reply()                       # it cannot see. Empty means "not read", and a person is told
         text = {"answer": self._answer, "rewrite": self._rewrite, "hyde": self._question}.get(task, self._question)(user)
         return Reply(text=text, input_tokens=_tokens(system + user), output_tokens=_tokens(text))
 
