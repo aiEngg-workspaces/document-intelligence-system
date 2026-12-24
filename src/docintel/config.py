@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     # --- watching: empty = traces stay in our own table ---
     langfuse_public_key: str = ""
     langfuse_secret_key: str = ""
-    langfuse_base_url: str = "http://localhost:3000"      # your own Langfuse. The free cloud: https://cloud.langfuse.com
+    langfuse_base_url: str = "https://cloud.langfuse.com"   # or https://us.cloud.langfuse.com, or your own: see monitoring/
 
     # --- agent limits ---
     agent_max_steps: int = 8
