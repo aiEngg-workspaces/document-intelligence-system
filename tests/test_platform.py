@@ -127,3 +127,13 @@ def test_personal_data_is_removed_before_storing(text, gone):
 def test_business_numbers_are_kept():
     text = "Invoice INV-2098 for $7,646.40 on 2026-10-09, PO-5561, code E-417"
     assert redact(text) == text
+
+
+@pytest.mark.parametrize("phone", ["415-555-0132", "(415) 555-0132", "+91 98765 43210", "+1 415 555 0132"])
+def test_common_phone_numbers_are_taken_out(phone):
+    assert redact(f"Call {phone} today") == "Call [phone] today"
+
+
+def test_business_numbers_stay():
+    text = "Invoice INV-2098 of 2026-10-09, PO-5590, total $7,646.40, 2,400 miles, error E-417, $0.000099"
+    assert redact(text) == text

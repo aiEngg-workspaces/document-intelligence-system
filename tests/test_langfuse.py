@@ -60,7 +60,8 @@ def test_an_error_is_marked_and_still_raised(sent):
     with pytest.raises(TimeoutError), tracing.trace("ask"), tracing.span("model:answer", model="m"):
         raise TimeoutError("slow")
     step = next(s for s in sent() if s.name == "model:answer")
-    assert step.attributes["langfuse.observation.level"] == "ERROR" and "slow" in step.attributes["langfuse.observation.status_message"]
+    assert step.attributes["langfuse.observation.level"] == "ERROR"
+    assert step.attributes["langfuse.observation.status_message"] == "TimeoutError"      # the kind of error, never its text
 
 
 def test_every_answer_gets_a_score(library, sent):
