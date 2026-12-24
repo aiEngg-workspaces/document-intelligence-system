@@ -22,13 +22,14 @@ import random
 from pathlib import Path
 
 import pypdfium2 as pdfium
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import LETTER
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
+from reportlab.platypus import Image as RLImage
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 OUT = Path(__file__).resolve().parent.parent / "data" / "samples"
@@ -397,6 +398,37 @@ def invoices() -> None:
     ])
 
 
+def service_report() -> None:
+    """The numbers are only in the picture. The text says that there is a chart, and nothing more."""
+    font = lambda size: ImageFont.load_default(size)  # noqa: E731
+    img = Image.new("RGB", (1400, 760), "white")
+    d = ImageDraw.Draw(img)
+    d.text((700, 30), "Deliveries on time, Calder Freight for Halvern Robotics", "#1F2937", font(34), anchor="mt")
+    bottom, top, low, high = 640, 130, 90, 100
+    y = lambda v: bottom - (v - low) / (high - low) * (bottom - top)  # noqa: E731
+    for v in range(low, high + 1, 2):
+        d.line([(150, y(v)), (1330, y(v))], "#E5E7EB", 2)
+        d.text((135, y(v)), f"{v}%", "#6B7280", font(26), anchor="rm")
+    for i, (month, value) in enumerate((("July 2026", 98.1), ("August 2026", 97.6), ("September 2026", 94.2))):
+        x = 260 + i * 370
+        d.rectangle([x, y(value), x + 210, bottom], "#2563EB" if value >= 97 else "#DC2626")
+        d.text((x + 105, y(value) - 12), f"{value}%", "#111827", font(34), anchor="mb")
+        d.text((x + 105, bottom + 18), month, "#374151", font(30), anchor="mt")
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    p = lambda t: Paragraph(t, BODY)  # noqa: E731
+    build(OUT / "extra" / "service-report-calder-q3-2026.pdf", "Service report Q3 2026", [
+        Paragraph("Service report, third quarter 2026", H1),
+        p("Prepared by Calder Freight for Halvern Robotics on 9 October 2026."),
+        Paragraph("1. Deliveries on time", H2),
+        p("The chart shows the share of deliveries that reached the dock within the agreed time window, month by month. "
+          "The agreed level is in section 7 of the Master Services Agreement."),
+        RLImage(buf, width=6.3 * inch, height=3.42 * inch),
+        Paragraph("2. Comments", H2),
+        p("A driver shortage in the last weeks of the quarter caused delays on the Reno lane. Two extra drivers started on 1 October 2026."),
+    ])
+
+
 if __name__ == "__main__":
     for old in OUT.rglob("*.pdf"):
         old.unlink()
@@ -404,6 +436,7 @@ if __name__ == "__main__":
     policies()
     manual()
     invoices()
+    service_report()
     files = sorted(OUT.rglob("*.pdf"))
     pages = sum(len(pdfium.PdfDocument(str(f))) for f in files)
     print(f"{len(files)} documents, {pages} pages -> {OUT}")

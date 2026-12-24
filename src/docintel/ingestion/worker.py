@@ -10,6 +10,7 @@ needs a person.
 from __future__ import annotations
 
 import logging
+import time
 
 from ..config import Settings
 from ..db import Database
@@ -17,13 +18,14 @@ from ..platform.tracing import trace
 from ..ports import Job, JobQueue
 from .parse import UnreadableDocument
 from .pipeline import Pipeline
+from .service import DocumentService
 
 log = logging.getLogger("docintel.worker")
 
 
 class Worker:
-    def __init__(self, db: Database, queue: JobQueue, pipeline: Pipeline, settings: Settings):
-        self.db, self.queue, self.pipeline, self.settings = db, queue, pipeline, settings
+    def __init__(self, db: Database, queue: JobQueue, pipeline: Pipeline, documents: DocumentService, settings: Settings):
+        self.db, self.queue, self.pipeline, self.documents, self.settings = db, queue, pipeline, documents, settings
 
     def handle(self, job: Job) -> str:
         """Returns done, failed (a bad file), retry, or gave_up (no attempts left)."""
@@ -32,6 +34,7 @@ class Worker:
                 self._fail(job, f"Gave up after {self.settings.max_attempts} attempts: the worker stopped each time")
                 return "gave_up"
             try:
+                self.documents.mark_arrived(job.tenant_id, job.document_id)    # S3 puts files on the queue without telling us first
                 self.pipeline.run(job.tenant_id, job.document_id)
                 return "done"
             except UnreadableDocument as e:
@@ -58,7 +61,11 @@ class Worker:
     def run_forever(self) -> None:
         log.info("Worker ready")
         while True:
-            self.run_once(wait_seconds=10)
+            try:
+                self.run_once(wait_seconds=10)
+            except Exception:  # noqa: BLE001 - the database or the network was away for a moment. The job is hidden, not lost
+                log.exception("The worker could not take a job. Trying again in 5 seconds")
+                time.sleep(5)
 
     def _fail(self, job: Job, reason: str) -> None:
         with self.db.tenant(job.tenant_id) as tx:

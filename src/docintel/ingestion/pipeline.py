@@ -22,8 +22,9 @@ from .understand import classify, confidence, describe, extract, validate
 
 
 class Pipeline:
-    def __init__(self, db: Database, store: ObjectStore, ocr: Ocr, llm: Gateway, embedder: Embedder, settings: Settings):
-        self.db, self.store, self.ocr, self.llm, self.embedder, self.settings = db, store, ocr, llm, embedder, settings
+    def __init__(self, db: Database, store: ObjectStore, ocr: Ocr, llm: Gateway, embedder: Embedder, settings: Settings, figures: Ocr | None = None):
+        self.db, self.store, self.ocr, self.figures = db, store, ocr, figures
+        self.llm, self.embedder, self.settings = llm, embedder, settings
 
     def run(self, tenant_id: str, document_id: str) -> Status:
         with self.db.tenant(tenant_id) as tx:
@@ -33,8 +34,9 @@ class Pipeline:
 
         self._move(tenant_id, document_id, Status.PARSING)
         with span("parse") as s:
-            pages = parse_pdf(self.store.get(doc["storage_key"]), self.ocr, self.settings.max_pages)
-            s.attributes |= {"pages": len(pages), "ocr_pages": sum(p.method == "ocr" for p in pages)}
+            pages = parse_pdf(self.store.get(doc["storage_key"]), self.ocr, self.settings.max_pages, figures=self.figures)
+            s.attributes |= {"pages": len(pages), "ocr_pages": sum(p.method == "ocr" for p in pages),
+                             "figure_pages": sum(p.method == "text+figure" for p in pages)}
 
         self._move(tenant_id, document_id, Status.UNDERSTANDING)
         with span("understand") as s:
@@ -44,6 +46,9 @@ class Pipeline:
             issues = validate(kind.doc_type, data, scores, self.settings.review_below)
             if any("hidden_text" in p.warnings for p in pages):
                 issues.append(Issue(field="document", severity="warning", message="Hidden text was found and removed"))
+            for p in pages:
+                if "picture_not_read" in p.warnings:
+                    issues.append(Issue(field="document", severity="warning", message=f"A picture on page {p.number} was not read"))
             s.attributes |= {"doc_type": kind.doc_type, "issues": len(issues)}
 
         self._move(tenant_id, document_id, Status.INDEXING)

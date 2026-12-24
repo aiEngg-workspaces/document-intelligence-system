@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     # --- which implementation sits behind each port ---
+    storage: str = "local"          # local | s3
+    queue: str = "postgres"         # postgres | sqs
+    ocr: str = "tesseract"          # tesseract | llamaparse        pages that are only a photo
+    figures: str = "off"            # off | llamaparse | model      charts and photos inside a page
     embedder: str = "fastembed"     # hash | fastembed | openai
 
     # --- models: "offline" needs no key; otherwise "<provider>:<model id>" ---
@@ -28,13 +32,17 @@ class Settings(BaseSettings):
     embed_dim: int = 384
     data_dir: Path = ROOT / "data"
 
-    aws_region: str = "us-east-1"   # only for models on Amazon Bedrock
+    # --- AWS: only for the parts you moved there ---
+    aws_region: str = "us-east-1"
+    s3_bucket: str = ""
+    sqs_queue_url: str = ""
 
     # --- pipeline ---
     max_upload_mb: int = 20
     max_pages: int = 100
     max_attempts: int = 3
     review_below: float = 0.8       # a required field under this confidence goes to a person
+    llamaparse_tier: str = "agentic"  # cost_effective: 3 credits a page | agentic: 10 | agentic_plus: 25
 
     # --- protection ---
     auth_secret: str = "change-me-in-production"
