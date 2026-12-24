@@ -28,7 +28,9 @@ def test_only_the_picture_is_sent_and_its_numbers_join_the_page():
     assert len(reader.seen) == 1 and reader.seen[0].startswith(b"\x89PNG")
     assert page.method == "text+figure" and page.warnings == []
     assert "driver shortage" in page.text and "| September 2026 | 94.2% |" in page.text
-    assert "## Figure on page 1" in page.text and "# On time" not in page.text.replace("## ", "")
+    before, after = page.text.split("Figure, read from a picture")
+    assert before.rstrip().endswith("Master Services Agreement.") and "## 2. Comments" in after       # in its place, in its section
+    assert "# On time" not in page.text                                                              # its title is not a new section
 
 
 @pytest.mark.parametrize("reader", [None, Reader(""), Reader(TimeoutError("slow"))])
@@ -55,7 +57,8 @@ def test_a_person_sees_the_report_until_somebody_can_read_the_chart(app):
     drain(app)
     found = app.documents.get(HALVERN, doc)
     assert found["status"] == "ready"
-    assert any("94.2%" in c["text"] and c["section"] == "Figure on page 1" for c in found["chunks"])
+    chart = next(c for c in found["chunks"] if "94.2%" in c["text"])
+    assert chart["section"] == "1. Deliveries on time" and "The chart shows" in chart["text"]          # whoever finds the text finds the numbers
 
 
 def test_the_model_gets_the_picture(app):
