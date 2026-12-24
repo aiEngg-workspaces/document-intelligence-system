@@ -77,7 +77,7 @@ The difference between two branches is the lesson: `git diff origin/03-document-
 | Naive | 75% (first place 50%) | 55% (first place 34%) | 30% (first place 4%) |
 | Hybrid | 100% (first place 88%) | 70% (first place 59%) | 83% (first place 13%) |
 | Hybrid + re-ranking | 100% (first place 88%) | 91% (first place 64%) | 91% (first place 70%) |
-| Advanced (contextual + parent) | 100% (first place 88%) | 98% (first place 64%) | 91% (first place 70%) |
+| Advanced (filters + linked amendments) | 100% (first place 88%) | 98% (first place 64%) | 91% (first place 70%) |
 
 **Answers.** 39 questions with known answers, 15 documents, one run with a small model on 24 December 2026.
 
@@ -86,7 +86,7 @@ The difference between two branches is the lesson: `git diff origin/03-document-
 | Naive | 90% | 95% | 0.9 s | $0.10 |
 | Hybrid | 90% | 97% | 0.8 s | $0.09 |
 | Hybrid + re-ranking | 95% | 100% | 1.6 s | $0.09 |
-| Advanced (contextual + parent) | 92% | 100% | 1.5 s | $0.09 |
+| Advanced (filters + linked amendments) | 92% | 100% | 1.5 s | $0.09 |
 | Long context (no search) | 100% | reads all | 0.8 s | $0.95 |
 | **Router: search, SQL or agent** | 100% | – | 1.9 s | $0.16 |
 
@@ -148,7 +148,7 @@ learn/              13 lessons
 uv run pytest
 ```
 
-118 tests, about 20 seconds, no paid model. They need the database from `docker compose`.
+119 tests, about 20 seconds, no paid model. They need the database from `docker compose`.
 
 ## Not included, on purpose
 
