@@ -55,7 +55,7 @@ def _body_size(pdf) -> float:
     return sizes.most_common(1)[0][0] if sizes else 10.0
 
 
-def _read_text_page(page, body: float) -> tuple[str, list[str]]:
+def _read_text_page(page, body: float, figures: list[tuple[float, str]] = ()) -> tuple[str, list[str]]:
     visible = page.filter(lambda o: o["object_type"] != "char" or not _is_hidden(o))
     warnings = ["hidden_text"] if len(visible.chars) < len(page.chars) else []   # we drop it, and we tell people
 
@@ -67,6 +67,7 @@ def _read_text_page(page, body: float) -> tuple[str, list[str]]:
     ]
     right_edge = max((line["x1"] for line in lines), default=0)
     blocks: list[tuple[float, str, str]] = [(t.bbox[1], "table", _markdown(t.extract())) for t in tables]
+    blocks += [(top, "figure", text) for top, text in figures]          # a chart belongs to the section it stands in
     blocks += [(line["top"], *_kind(line, body)) for line in lines]
     blocks.sort(key=lambda b: b[0])
 
@@ -113,14 +114,14 @@ def _figures(page) -> list[tuple]:
     return [b for b in boxes if FIGURE[0] <= (b[2] - b[0]) * (b[3] - b[1]) / (page.width * page.height) <= FIGURE[1]]
 
 
-def _read_figures(data: bytes, index: int, page, reader: Ocr | None) -> tuple[str, list[str]]:
+def _read_figures(data: bytes, index: int, page, reader: Ocr | None) -> tuple[list[tuple[float, str]], list[str]]:
     """Cut each picture out of the page and have it read. Only the picture leaves the building, never the page."""
     boxes = _figures(page)
     if not boxes:
-        return "", []
+        return [], []
     if reader is None:
-        return "", ["picture_not_read"]
-    whole, out = Image.open(io.BytesIO(picture(data, index))), ""
+        return [], ["picture_not_read"]
+    whole, out = Image.open(io.BytesIO(picture(data, index))), []
     for box in boxes:
         buf, zoom = io.BytesIO(), whole.width / page.width
         whole.crop([round(x * zoom) for x in box]).save(buf, "PNG")
@@ -131,7 +132,7 @@ def _read_figures(data: bytes, index: int, page, reader: Ocr | None) -> tuple[st
             found = ""
         if not found:
             return out, ["picture_not_read"]
-        out += f"\n\n## Figure on page {index + 1}\n\n{found}"
+        out.append((box[1], f"Figure, read from a picture: {found}"))
     return out, []
 
 
@@ -153,7 +154,9 @@ def parse_pdf(data: bytes, ocr: Ocr, max_pages: int, on_page: Callable[[int], No
                 text, method = ocr.read(picture(data, i)), "ocr"
             else:
                 seen, not_read = _read_figures(data, i, page, figures)
-                text, warnings, method = text + seen, warnings + not_read, "text+figure" if seen else "text"
+                if seen:
+                    text, method = _read_text_page(page, body, seen)[0], "text+figure"
+                warnings = warnings + not_read
             pages.append(Page(number=i + 1, text=text, method=method, warnings=warnings))
             on_page(i + 1)
     if not any(p.text.strip() for p in pages):
