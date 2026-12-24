@@ -33,7 +33,7 @@ flowchart LR
 | **Graph** | "What is the notice period?" when an amendment changed it | Follow links between documents | Nothing links to anything | [09](../learn/09_graph_rag.py) | `ingestion/link.py`, `Retriever.advanced` |
 | **SQL** | "Who billed us the most?" | Extract fields once, store as rows, query the rows | Open questions about text | [10](../learn/10_sql_rag.py) | `agents/sql.py` |
 | **Agentic** | "Is this invoice right, and who approves it?" | The model decides what to look up, step by step | One search would do. It is slower and harder to test | [11](../learn/11_agentic_rag.py) | `agents/graph.py` |
-| **Multimodal** | The page is a scan or a chart | OCR, a vision model, or embeddings of page images | Pages that already have text | [12](../learn/12_multimodal_rag.py) | OCR in `ingestion/parse.py` |
+| **Multimodal** | The page is a scan, or the numbers are only in a chart | OCR, a model that can see, LlamaParse, or embeddings of page images | Pages that already have text | [12](../learn/12_multimodal_rag.py) | `ingestion/parse.py` finds pictures, `adapters/vision.py` reads them |
 | **Long context** | – | Skip search, send everything | The library is large or changes often | [13](../learn/13_long_context.py) | `Retriever.long_context` |
 
 **Also worth knowing:** Self-RAG trains the model itself to decide when to search and to criticise its own answer. It needs fine-tuning, so with an API model you build corrective or agentic RAG instead ([paper](https://arxiv.org/abs/2310.11511)).
