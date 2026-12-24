@@ -42,25 +42,25 @@ For real answers, set `MODEL` and one key in `.env`. Everything in this reposito
 
 ---
 
-## Seven branches, seven questions
+## Five steps, five questions
 
-Each branch answers one question, and the answer breaks somewhere. That is the next branch.
+Each step answers one question, and the answer breaks somewhere. That is the next step. And after each step, one more piece lives in the cloud.
 
-| Branch | The question | What it adds | Guide |
-|---|---|---|---|
-| `01-naive-rag` | 15 PDFs, one question. What is the least you can build? | RAG in one file | [read](docs/steps/01-naive-rag.md) |
-| `02-ingestion-pipeline` | Somebody uploads 500 files at nine in the morning. What happens? | Storage, a queue, workers, retries, isolation | [read](docs/steps/02-ingestion-pipeline.md) |
-| `03-document-intelligence` | The page is a photo and the total is wrong. Who notices? | OCR, extraction, rules, human review | [read](docs/steps/03-document-intelligence.md) |
-| `04-advanced-rag` | Why did it answer with the wrong supplier's contract? | Eight kinds of search, compared | [read](docs/steps/04-advanced-rag.md) |
-| `05-agents` | "How much did we spend?" is not written on any page | SQL, an agent with tools, approval | [read](docs/steps/05-agents.md) |
-| `06-trust` | You changed the prompt. Is it better? | A golden set, traces, limits, a budget | [read](docs/steps/06-trust.md) |
-| `07-aws` (= `main`) | Nobody uses it on Sunday. What does Sunday cost? | AWS, for about a cent a day | [read](docs/steps/07-aws.md) |
+| Branch | The question | What it adds | In the cloud | Guide |
+|---|---|---|---|---|
+| `01-naive-rag` | 15 PDFs, one question. What is the least you can build? | RAG in one file | nothing | [read](docs/steps/01-naive-rag.md) |
+| `02-documents` | 500 files at nine in the morning: photos, charts, a wrong total. What happens? | A queue, workers, OCR, chart reading with LlamaParse, rules, a review screen | files and queue: S3, SQS | [read](docs/steps/02-documents.md) |
+| `03-search` | Why did it answer with the wrong supplier's contract? | Eight kinds of search, compared | the database: Aurora | [read](docs/steps/03-search.md) |
+| `04-agents` | "How much did we spend?" is not written on any page. And is the new version better? | SQL, an agent, approval, a golden set, Langfuse | traces and scores: Langfuse | [read](docs/steps/04-agents.md) |
+| `05-cloud` (= `main`) | Nobody uses it on Sunday. What does Sunday cost? | The program itself, for about a cent a day | everything | [read](docs/steps/05-cloud.md) |
+
+Every guide has the same parts: the question, how it works, try it, **move it to the cloud**, and **in the interview** with sample answers.
 
 ```bash
 git checkout 01-naive-rag && uv sync --all-extras
 ```
 
-The difference between two branches is the lesson: `git diff origin/03-document-intelligence origin/04-advanced-rag --stat`
+The difference between two branches is the lesson: `git diff origin/02-documents origin/03-search --stat`
 
 ---
 
@@ -114,7 +114,7 @@ cd learn && uv run python 09_graph_rag.py
 
 | Pack | What is in it | Load it |
 |---|---|---|
-| **core** | 16 files and one delivery note to upload yourself, each made to break something: look-alike contracts, an amendment, an old policy, a scan, a wrong total, an over-billed invoice, a hidden prompt injection, a second company with secret prices | `docintel load` |
+| **core** | 16 files, and two in `extra/` to upload yourself: a delivery note with a hidden trap, and a report whose numbers are only in a chart. Each was made to break something: look-alike contracts, an amendment, an old policy, a scan, a wrong total, an over-billed invoice, a hidden prompt injection, a second company with secret prices | `docintel load` |
 | **library** | 40 suppliers in three house styles, 240 invoices, 12 of them scanned. 18 have a wrong total and 11 charge more than the contract | `scripts/make_library.py`, then `docintel load library` |
 | **real** | 24 real contracts from public US filings, with answers written by lawyers | `scripts/get_real_contracts.py`, then `docintel load real` |
 
@@ -127,16 +127,17 @@ src/docintel/
   naive.py          step 1, in one file
   domain.py         the words of the business: documents, chunks, answers
   ports.py          what the core needs from the outside
-  adapters/         laptop and AWS versions of each port
+  adapters/         laptop and cloud versions of each port: S3, SQS, LlamaParse
   ingestion/        parse → understand → chunk → link → save, and the worker
   retrieval/        eight ways to search
   answering/        answers with sources, and the checks after the model
   agents/           the router, the loop, the tools, safe SQL
   models/           one gateway for every model call
-  platform/         sign-in, limits, budget, cache, traces
+  platform/         sign-in, limits, budget, cache, traces, Langfuse
   evals/            the golden set and the scoreboard
   container.py      the only file that chooses adapters
-infra/              Terraform, deploy and destroy
+infra/              Terraform, one file for each step, deploy and destroy
+monitoring/         your own Langfuse, with one command
 learn/              13 lessons
 ```
 
@@ -144,7 +145,7 @@ learn/              13 lessons
 uv run pytest
 ```
 
-119 tests, about 20 seconds, no paid model. They need the database from `docker compose`.
+135 tests, about 25 seconds, no paid model. They need the database from `docker compose`.
 
 ## Not included, on purpose
 

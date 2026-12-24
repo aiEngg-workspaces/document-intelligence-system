@@ -1,6 +1,6 @@
 # Decisions
 
-Seven choices that shaped the system. Each one says what we picked, what we gave up, and when we would change our mind. That last line is what interviewers listen for.
+Nine choices that shaped the system. Each one says what we picked, what we gave up, and when we would change our mind. That last line is what interviewers listen for.
 
 ## 1. Uploads go straight to storage, and a queue does the rest
 
@@ -63,5 +63,21 @@ Seven choices that shaped the system. Each one says what we picked, what we gave
 **Picked:** Lambda, SQS, S3 and an Aurora database that sleeps.
 **Instead of:** containers behind a load balancer inside a private network.
 **Because:** the load is bursty and small. The parts we skipped (NAT gateway, load balancer, always-on database) cost about $93 a month before the first user arrives.
-**We give up:** the first question after a quiet time is slow, because the database needs 15 seconds to wake up.
+**We give up:** the first question after a quiet time is slow, because the database needs about 20 seconds to wake up.
 **Change our mind when:** there is steady traffic all day. Then containers on ECS are cheaper, and the Dockerfile already builds them.
+
+## 8. A picture becomes text when the document arrives
+
+**Picked:** find pictures inside a page, have only the picture read by a model that can see or by LlamaParse, and store the answer as a section of that page.
+**Instead of:** embeddings of page images, or showing pictures to the model at question time.
+**Because:** after that, everything else works without a change: search, sources, the check that every number stands in a source. It costs once for each picture, not once for each question. And if nobody can read a picture, a person is told.
+**We give up:** what a picture shows and no reader wrote down, such as colours or a trend that nobody described. And charts drawn with lines are not found.
+**Change our mind when:** many documents are mostly pictures, such as drawings or slides. Then page-image embeddings such as ColPali are worth their storage.
+
+## 9. Our own trace format, with Langfuse following along
+
+**Picked:** `tracing.py` is the only thing the code knows. Langfuse receives a copy when there is a key.
+**Instead of:** Langfuse calls all over the business code, or only our own table.
+**Because:** tests need no server, learners need no account, and the tool can be replaced in one file. Langfuse adds what a table cannot: scores next to traces, filters, comparisons. It is open source, so sensitive traces can stay in our own network.
+**We give up:** some of its automatic extras, such as seeing the exact prompt. We leave it out on purpose, because the prompt contains pages of contracts.
+**Change our mind when:** the whole company already uses another tool that speaks OpenTelemetry.
