@@ -28,6 +28,9 @@ class Worker:
     def handle(self, job: Job) -> str:
         """Returns done, failed (a bad file), retry, or gave_up (no attempts left)."""
         with trace(f"ingest:{job.document_id}"):
+            if job.attempt > self.settings.max_attempts:         # every earlier attempt killed the worker, so nobody could say "failed"
+                self._fail(job, f"Gave up after {self.settings.max_attempts} attempts: the worker stopped each time")
+                return "gave_up"
             try:
                 self.pipeline.run(job.tenant_id, job.document_id)
                 return "done"
